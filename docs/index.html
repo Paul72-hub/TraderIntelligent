@@ -7,195 +7,270 @@
 <style>
   :root {
     color-scheme: light;
-    --page: #f9f9f9; --surface: #ffffff;
-    --ink: #191919; --ink-2: #666666;
-    --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
-    --me: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
-    --ref: #666666; --band: rgba(37,125,224,0.12); --fcband: rgba(242,166,0,0.18);
-    --good: #006c10; --bad: #dc3c3d;
+    --page: #f4f5f7; --surface: #ffffff; --surface-2: #f8f9fb;
+    --ink: #191919; --ink-2: #5f6368; --ink-3: #8a8f98;
+    --grid: #eceef1; --axis: #c9cdd3; --border: rgba(11,11,11,0.08);
+    --shadow: 0 1px 2px rgba(16,24,40,.04), 0 4px 16px rgba(16,24,40,.06);
+    --me: #257de0; --me-soft: rgba(37,125,224,.10);
+    --s2: #f47230; --s3: #00b894; --s4: #f2a600;
+    --ref: #666666; --band: rgba(37,125,224,0.12); --fcband: rgba(242,166,0,0.16);
+    --good: #0f8a2a; --bad: #dc3c3d; --good-soft: rgba(15,138,42,.10); --bad-soft: rgba(220,60,61,.10);
+    --good-ghost: rgba(15,138,42,.45); --bad-ghost: rgba(220,60,61,.45);
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       color-scheme: dark;
-      --page: #0b0b0b; --surface: #191919;
-      --ink: #efefef; --ink-2: #9c9c9c;
-      --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
-      --me: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
-      --ref: #9c9c9c; --band: rgba(51,140,237,0.18); --fcband: rgba(210,142,5,0.22);
-      --good: #53c556; --bad: #eb6263;
+      --page: #0d0e10; --surface: #17181b; --surface-2: #1d1f23;
+      --ink: #eceef1; --ink-2: #a3a8b0; --ink-3: #7b818a;
+      --grid: #2a2c31; --axis: #44474d; --border: rgba(255,255,255,0.08);
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+      --me: #4a9af0; --me-soft: rgba(74,154,240,.14);
+      --s2: #e76624; --s3: #00a888; --s4: #d9960c;
+      --ref: #9c9c9c; --band: rgba(74,154,240,0.16); --fcband: rgba(217,150,12,0.20);
+      --good: #53c556; --bad: #eb6263; --good-soft: rgba(83,197,86,.14); --bad-soft: rgba(235,98,99,.14);
+      --good-ghost: rgba(83,197,86,.5); --bad-ghost: rgba(235,98,99,.5);
     }
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --page: #0b0b0b; --surface: #191919;
-    --ink: #efefef; --ink-2: #9c9c9c;
-    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
-    --me: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
-    --ref: #9c9c9c; --band: rgba(51,140,237,0.18); --fcband: rgba(210,142,5,0.22);
-    --good: #53c556; --bad: #eb6263;
+    --page: #0d0e10; --surface: #17181b; --surface-2: #1d1f23;
+    --ink: #eceef1; --ink-2: #a3a8b0; --ink-3: #7b818a;
+    --grid: #2a2c31; --axis: #44474d; --border: rgba(255,255,255,0.08);
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+    --me: #4a9af0; --me-soft: rgba(74,154,240,.14);
+    --s2: #e76624; --s3: #00a888; --s4: #d9960c;
+    --ref: #9c9c9c; --band: rgba(74,154,240,0.16); --fcband: rgba(217,150,12,0.20);
+    --good: #53c556; --bad: #eb6263; --good-soft: rgba(83,197,86,.14); --bad-soft: rgba(235,98,99,.14);
+    --good-ghost: rgba(83,197,86,.5); --bad-ghost: rgba(235,98,99,.5);
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--page); color: var(--ink);
-         font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.45; }
-  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
-  h1 { font-size: 1.5rem; margin: 0 0 4px; }
-  h2 { font-size: 1.1rem; margin: 0 0 2px; }
-  .sub { color: var(--ink-2); margin: 0 0 12px; font-size: .9rem; }
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
-          padding: 16px; margin-bottom: 16px; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 16px 0; }
-  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
-  .tile .label { color: var(--ink-2); font-size: .8rem; }
-  .tile .val { font-size: 1.6rem; font-weight: 600; }
-  .tile .hint { color: var(--ink-2); font-size: .8rem; }
+         font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.5; }
+  main { max-width: 1120px; margin: 0 auto; padding: 28px 16px 56px; }
+  h1 { font-size: 1.35rem; margin: 0; letter-spacing: -.01em; }
+  h2 { font-size: 1rem; margin: 0 0 4px; }
+  .sub { color: var(--ink-2); margin: 0 0 12px; font-size: .88rem; }
+  .num, td.num { font-variant-numeric: tabular-nums; }
+  td.num { white-space: nowrap; }
   .up { color: var(--good); } .down { color: var(--bad); }
-  .chart { position: relative; height: 300px; }
-  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
-  .grid2 .card { margin-bottom: 0; }
-  table { width: 100%; border-collapse: collapse; font-size: .85rem; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
-  th { color: var(--ink-2); font-weight: 600; }
-  td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* En-tête */
+  .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px 16px; margin-bottom: 18px; }
+  .meta { color: var(--ink-2); font-size: .85rem; margin-top: 2px; }
+  .live { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: .8rem;
+          background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 3px var(--good-soft); }
+  .live.late .dot { background: var(--s4); box-shadow: 0 0 0 3px var(--fcband); }
+
+  /* Bandeau principal */
+  .hero { display: grid; grid-template-columns: 1.3fr 1fr 1.2fr; gap: 0; background: var(--surface); border-radius: 16px;
+          box-shadow: var(--shadow); border: 1px solid var(--border); overflow: hidden; }
+  .hero > div { padding: 20px 22px; }
+  .hero > div + div { border-left: 1px solid var(--border); }
+  .label { color: var(--ink-2); font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
+  .big { font-size: 2.3rem; font-weight: 650; letter-spacing: -.02em; line-height: 1.15; margin: 4px 0; }
+  .mid { font-size: 1.5rem; font-weight: 600; line-height: 1.2; margin: 4px 0 2px; }
+  .hint { color: var(--ink-2); font-size: .82rem; }
+  .chip { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: .82rem; font-weight: 600; }
+  .chip.up { background: var(--good-soft); } .chip.down { background: var(--bad-soft); } .chip.flat { background: var(--surface-2); color: var(--ink-2); }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 6px; }
+  .pill { border-radius: 10px; padding: 6px 10px; font-size: .85rem; background: var(--surface-2); min-width: 92px; }
+  .pill b { display: block; font-size: .95rem; }
+  .pill.buy { background: var(--good-soft); } .pill.sell { background: var(--bad-soft); }
+  @media (max-width: 820px) { .hero { grid-template-columns: 1fr; } .hero > div + div { border-left: 0; border-top: 1px solid var(--border); } }
+
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 14px 0 22px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; }
+  .kpi .val { font-size: 1.15rem; font-weight: 600; margin: 2px 0; }
+
+  /* Onglets */
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 16px; overflow-x: auto; }
+  .tabs button { font: inherit; font-size: .92rem; color: var(--ink-2); background: none; border: 0; padding: 10px 14px;
+                 border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; }
+  .tabs button.on { color: var(--ink); border-bottom-color: var(--me); font-weight: 600; }
+  .tab[hidden] { display: none; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow);
+          padding: 18px 20px; margin-bottom: 16px; }
+  .chart { position: relative; height: 320px; }
+  .chart.tall { height: 430px; }
+  .chart.short { height: 230px; }
+
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 14px; font-size: .82rem; color: var(--ink-2); }
+  .seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 2px; }
+  .seg button { font: inherit; font-size: .85rem; color: var(--ink-2); background: none; border: 0; border-radius: 7px;
+                padding: 5px 12px; cursor: pointer; }
+  .seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); font-weight: 600; }
+
+  details.how { margin-top: 10px; font-size: .85rem; color: var(--ink-2); }
+  details.how summary { cursor: pointer; color: var(--me); }
+  details.how p { margin: 8px 0 0; }
+
+  /* Produits */
+  .phead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 10px; }
+  .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .opt { font: inherit; text-align: left; color: var(--ink); background: var(--surface-2); border: 1px solid var(--border);
+         border-radius: 10px; padding: 8px 12px; cursor: pointer; min-width: 200px; }
+  .opt.on { border-color: var(--me); background: var(--me-soft); }
+  .opt .t { font-weight: 600; font-size: .88rem; }
+  .opt .s { color: var(--ink-2); font-size: .78rem; display: block; }
+  .tag { font-size: .7rem; font-weight: 600; color: var(--me); border: 1px solid var(--me); border-radius: 999px; padding: 0 6px; margin-left: 6px; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 14px; }
+  .fact { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; }
+  .fact .v { font-weight: 600; }
+  .plan { margin-top: 12px; padding: 10px 14px; border-left: 3px solid var(--s4); background: var(--surface-2); border-radius: 0 10px 10px 0; font-size: .9rem; }
+  .btn { display: inline-block; color: #fff; background: var(--me); border-radius: 8px; padding: 7px 14px; text-decoration: none; font-size: .88rem; font-weight: 600; }
+  .apply { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; font-size: .85rem; color: var(--ink-2); }
+
+  /* Tableaux */
+  table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  th { color: var(--ink-3); font-weight: 600; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; }
   .tablewrap { overflow-x: auto; }
   tr.row { cursor: pointer; }
-  tr.row:hover td { background: var(--grid); }
-  .more { color: var(--me); font-size: .8rem; text-decoration: underline; }
-  tr.detail > td { background: var(--page); padding: 12px; }
-  .calc { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
-  .calc h3 { font-size: .9rem; margin: 0 0 6px; }
-  .calc td { white-space: normal; padding: 4px 6px; }
+  tr.row:hover td { background: var(--surface-2); }
+  .more { color: var(--me); font-size: .78rem; }
+  tr.detail > td { background: var(--surface-2); padding: 14px; }
+  .calc { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .calc h3 { font-size: .88rem; margin: 0 0 6px; }
+  .calc td { white-space: normal; padding: 4px 6px; border-bottom-color: var(--border); }
   .calc td:first-child { color: var(--ink-2); width: 45%; }
-  #status { color: var(--ink-2); font-size: .85rem; }
-  .periods { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-             background: var(--page); padding: 8px 0; margin-bottom: 12px; font-size: .85rem; color: var(--ink-2); }
-  .periods button { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--border);
-                    border-radius: 6px; padding: 4px 10px; cursor: pointer; }
-  .periods button.on { border-color: var(--me); color: var(--me); }
-  .periods .hint { font-size: .8rem; }
-  .btn { display: inline-block; color: var(--surface); background: var(--me); border-radius: 6px; padding: 6px 12px;
-         text-decoration: none; font-size: .9rem; }
-  .opt { font: inherit; font-size: .85rem; color: var(--ink); background: var(--surface); border: 1px solid var(--border);
-         border-radius: 6px; padding: 4px 8px; margin: 2px 4px 2px 0; cursor: pointer; text-align: left; }
-  .opt.on { border-color: var(--me); box-shadow: inset 0 0 0 1px var(--me); }
-  .opt .sub { display: block; margin: 0; font-size: .78rem; }
-  footer { color: var(--ink-2); font-size: .8rem; margin-top: 24px; }
+  .o-buy { color: var(--good); font-weight: 600; } .o-sell { color: var(--bad); font-weight: 600; }
+  footer { color: var(--ink-3); font-size: .78rem; margin-top: 28px; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Trader Intelligent</h1>
-  <p class="sub">ENSIM Trade Center — trader <code>paul_transon</code>. <span id="stratline"></span>
-     <span id="status">Chargement…</span></p>
+  <header class="top">
+    <div>
+      <h1>Trader Intelligent</h1>
+      <div class="meta">ENSIM Trade Center · <code>paul_transon</code> · <span id="stratline"></span></div>
+    </div>
+    <div class="live" id="live"><span class="dot"></span><span id="status">Chargement…</span></div>
+  </header>
 
-  <div class="tiles" id="tiles"></div>
+  <section class="hero" id="hero"></section>
+  <div class="kpis" id="tiles"></div>
 
-  <div class="periods" id="periods">
-    <span>Période affichée sur tous les graphiques :</span>
-    <button data-p="all">Tout l'historique</button>
-    <button data-p="algo">Depuis mon algo</button>
-    <button data-p="100">100 derniers ticks</button>
-    <button data-p="50">50 derniers ticks</button>
-    <span class="hint">ou sélectionner une zone à la souris pour zoomer, double-clic pour revenir</span>
+  <nav class="tabs" id="tabs">
+    <button data-tab="overview" class="on">Vue d'ensemble</button>
+    <button data-tab="products">Produits et prévisions</button>
+    <button data-tab="journal">Journal des ordres</button>
+    <button data-tab="choices">Mes choix</button>
+  </nav>
+
+  <div class="bar" id="periods">
+    <span>Période :</span>
+    <span class="seg">
+      <button data-p="all">Tout</button><button data-p="algo">Depuis mon algo</button>
+      <button data-p="100">100 ticks</button><button data-p="50">50 ticks</button>
+    </span>
+    <span>· glisser sur un graphique pour zoomer, double-clic pour revenir</span>
   </div>
 
-  <section class="card">
-    <h2>Performance — ma valeur face aux baselines</h2>
-    <p class="sub">Valeur totale = argent + unités × prix du tick. Tous les traders partent de 17 374 au tick 1.
-       « Ne rien faire » = garder le panier de départ.</p>
-    <div class="chart"><canvas id="perf"></canvas></div>
-  </section>
-
-  <section class="card">
-    <h2>Risque — drawdown depuis le début de mon algo (écart à son propre plus haut)</h2>
-    <p class="sub">Mesuré à partir du tick 384, premier tick où mon algo a décidé : 0 % = au plus haut depuis ce tick ;
-       −2 % = 2 % sous le meilleur niveau atteint depuis. Même règle pour les autres courbes.</p>
-    <div class="chart"><canvas id="dd"></canvas></div>
-  </section>
-
-  <section class="card">
-    <h2>Mes choix de conception</h2>
-    <p class="sub">Chaque choix a été testé par backtest sur l'historique du marché (387 ticks) : décision prise avec les seuls
-       prix passés, ordre exécuté au tick suivant, 100 unités max par tick, pas de vente à découvert, réserve de 50,
-       sans frais. Référence = « ne rien faire » (garder le panier de départ).</p>
-    <div class="tablewrap"><table>
-      <tr><th>Décision</th><th>Options testées</th><th>Choix</th><th>Chiffres mesurés</th></tr>
-      <tr><td>Objectif</td><td>Gain maximal / risque minimal</td><td>Gain maximal</td>
-          <td>Le risque reste mesuré et affiché (drawdown), pour vérifier que le gain ne vient pas d'un pari dangereux</td></tr>
-      <tr><td>Produit A<br><span class="sub">cycle régulier ~48 ticks, sans tendance</span></td>
-          <td>Garder ; retour à la moyenne (z-score) fenêtres 20 et 48</td><td>Z-score, fenêtre 48</td>
-          <td>+8 415 vs ne rien faire (14 215 contre 5 800) ; pire baisse −21,3 % contre −24,3 %.
-              Fenêtre ≈ durée du cycle ; la fenêtre 20 marche aussi (+7 713)</td></tr>
-      <tr><td>Produit B<br><span class="sub">tendance haussière par vagues ~100 ticks</span></td>
-          <td>Z-score ; garder ; momentum fenêtres 3 à 50 ; oracle (triche, sert de plafond) ; <b>cycle</b> (30/11)</td>
-          <td>Momentum 10, puis <b>cycle, prévision à 15 ticks</b> depuis le 30/11</td>
-          <td>Z-score perd dans tous les réglages (−5 963 à −102). Momentum 10 : +3 512 vs garder, mais achète en retard au sommet
-              (constaté en réel, ticks 388-397). <b>Cycle</b> (walk-forward, ticks 150-396) : +5 479 contre +1 873 pour le momentum ;
-              pire baisse −4,2 % contre −8,5 % ; plateau de h = 3 à 20 (+5 034 à +5 511) ; hors échantillon +2 171 contre +909.
-              Portefeuille complet (argent partagé) : +17 579 contre +10 578</td></tr>
-      <tr><td>Produit C<br><span class="sub">baisse + cycle rapide ~22 ticks</span></td>
-          <td>Garder ; z-score fenêtre 20</td><td>Z-score, fenêtre 20</td>
-          <td>+5 542 vs ne rien faire (7 764 contre 2 223) ; pire baisse −24,7 % contre −58,4 %</td></tr>
-      <tr><td>Partage de l'argent<br><span class="sub">quand plusieurs achats en même temps</span></td>
-          <td>0. chacun pour soi ; a. parts égales ; b. proportionnel au signal ; c. priorité A → C → B</td><td>c. Priorité A → C → B</td>
-          <td>Portefeuille complet : c = +17 035, a = +16 587, b = +16 254. La règle 0 (+17 479) suppose un comportement
-              du marché à court d'argent qu'on ne peut pas vérifier : écartée</td></tr>
-      <tr><td>Réserve d'argent</td><td>Code fourni par l'organisateur</td><td>50 gardés, achats réduits (pas annulés)</td>
-          <td>Couvre l'écart entre le prix du calcul et le prix d'exécution (tick suivant)</td></tr>
-      <tr><td>Confidentialité</td><td>Lire tous les portefeuilles / seulement le mien et les baselines</td>
-          <td>Seulement le mien + les 3 baselines</td><td>Les positions des autres étudiants sont annoncées privées</td></tr>
-    </table></div>
-    <p class="sub" style="margin-top:8px">Limites : fenêtres choisies sur les mêmes données que le test (risque de surapprentissage,
-       d'où le test hors échantillon sur B), pas de frais de transaction, impact de mes ordres sur le prix supposé nul.</p>
-  </section>
-
-  <section class="card">
-    <h2>Choisir la stratégie (aperçu puis application)</h2>
-    <p class="sub">Aperçu : chaque produit simulé seul (1 000 d'argent, 1 000 unités) sur les 100 derniers ticks, décision prise
-       avec le passé seul à chaque tick, exécution au tick suivant (même moteur que les backtests). Cliquer sur une stratégie
-       affiche ses ordres simulés en triangles creux sur le graphique du produit. B est décidé (cycle) ; le formulaire change A et C.</p>
-    <div class="tablewrap"><table id="stratTable"><tr><td>Calcul de l'aperçu…</td></tr></table></div>
-    <p style="margin:12px 0 0"><a class="btn" id="applyBtn" target="_blank" rel="noopener">Appliquer sur GitHub</a>
-       <span class="sub" id="applyHint"></span></p>
-  </section>
-
-  <div class="grid2">
+  <div class="tab" id="tab-overview">
     <section class="card">
-      <h2 id="titleA">Produit A</h2>
-      <p class="sub">▲ achat / ▼ vente exécutés. Pointillés orange = prévision.
-         <span id="ruleA"></span></p>
-      <div class="chart"><canvas id="sigA"></canvas></div>
+      <h2>Ma valeur face aux autres traders</h2>
+      <p class="sub">Valeur totale = argent + unités × prix. Moi en bleu épais, « ne rien faire » en gris pointillé.</p>
+      <div class="chart"><canvas id="perf"></canvas></div>
+      <details class="how"><summary>Comment lire ce graphique</summary>
+        <p>Tous les traders partent de 17 374 au tick 1. « Ne rien faire » garde le panier de départ (1 000 d'argent, 1 000 unités
+           de chaque produit) : c'est la référence. Mon algo décide depuis le tick 384 ; avant, ma courbe est celle du panier de départ.</p></details>
     </section>
     <section class="card">
-      <h2 id="titleB">Produit B</h2>
-      <p class="sub">▲ achat / ▼ vente exécutés. Pointillés orange = prévision.
-         <span id="ruleB"></span></p>
-      <div class="chart"><canvas id="priceB"></canvas></div>
-    </section>
-    <section class="card">
-      <h2 id="titleC">Produit C</h2>
-      <p class="sub">▲ achat / ▼ vente exécutés. Pointillés orange = prévision.
-         <span id="ruleC"></span></p>
-      <div class="chart"><canvas id="sigC"></canvas></div>
+      <h2>Risque : pire baisse depuis le début de mon algo</h2>
+      <p class="sub">Écart à son propre plus haut, mesuré depuis le tick 384. 0 % = au sommet.</p>
+      <div class="chart short"><canvas id="dd"></canvas></div>
     </section>
   </div>
-  <p class="sub" style="margin-top:12px"><b>Prévision</b> (pointillés orange, 50 ticks) : tendance + cycle ajustés sur l'historique,
-     zone orange = ±2 écarts-types d'erreur. C'est le modèle de la stratégie « cycle » : <b>l'algo s'en sert pour les produits
-     en cycle</b> (réajusté à chaque tick sur le passé seul) ; pour les autres produits, elle sert seulement à suivre.
-     Testée hors échantillon (ajustée sur le passé, comparée aux 50 ticks suivants, 6 essais) : erreur moyenne
-     A 0,07 · B 0,20 · C 0,05, contre 0,79 · 1,09 · 0,33 pour « le prix ne bouge plus » ; meilleure dans 6 essais sur 6.
-     Prix réels dans la zone : A 96 %, B 85 %, C 62 % (zone de C trop étroite : la lire avec prudence).</p>
-  <p class="sub" id="check"></p>
 
-  <section class="card">
-    <h2>Journal des ordres</h2>
-    <p class="sub">Pour chaque tick du marché : les ordres exécutés (signal publié entre parenthèses, unités = signal × 100),
-       la raison donnée par l'algo (décision calculée avant ce tick), puis ma valeur et mon argent après le tick.
-       Plus récent en haut.</p>
-    <div class="tablewrap"><table id="log"></table></div>
-  </section>
+  <div class="tab" id="tab-products" hidden>
+    <div class="bar"><span>Produit :</span>
+      <span class="seg" id="prodSeg"><button data-k="A" class="on">A</button><button data-k="B">B</button><button data-k="C">C</button></span>
+    </div>
+    <section class="card" data-prod="A">
+      <div class="phead"><div><h2 id="titleA">Produit A</h2><p class="sub" id="ruleA"></p></div></div>
+      <div class="opts" id="optsA"></div>
+      <div class="chart tall"><canvas id="chartA"></canvas></div>
+      <div class="plan" id="planA">Calcul de la simulation…</div>
+      <div class="facts" id="factsA"></div>
+    </section>
+    <section class="card" data-prod="B" hidden>
+      <div class="phead"><div><h2 id="titleB">Produit B</h2><p class="sub" id="ruleB"></p></div></div>
+      <div class="opts" id="optsB"></div>
+      <div class="chart tall"><canvas id="chartB"></canvas></div>
+      <div class="plan" id="planB">Calcul de la simulation…</div>
+      <div class="facts" id="factsB"></div>
+    </section>
+    <section class="card" data-prod="C" hidden>
+      <div class="phead"><div><h2 id="titleC">Produit C</h2><p class="sub" id="ruleC"></p></div></div>
+      <div class="opts" id="optsC"></div>
+      <div class="chart tall"><canvas id="chartC"></canvas></div>
+      <div class="plan" id="planC">Calcul de la simulation…</div>
+      <div class="facts" id="factsC"></div>
+    </section>
+    <div class="apply"><a class="btn" id="applyBtn" target="_blank" rel="noopener">Appliquer sur GitHub</a>
+      <span id="applyHint"></span></div>
+    <details class="how"><summary>Comment lire ces graphiques</summary>
+      <p>Triangles pleins = ordres réellement exécutés (▲ achat, ▼ vente). Pointillés orange = prévision du modèle tendance + cycle
+         (zone orange = ±2 écarts-types d'erreur). Triangles pâles sur la prévision = ordres que passerait la stratégie sélectionnée
+         si le prix suivait exactement la prévision (signal × 100 unités ; ventes limitées aux unités détenues ;
+         achats sans tenir compte de l'argent disponible, partagé entre les produits).
+         Triangles creux dans l'historique = ordres qu'aurait passés une autre stratégie (simulation sur les 100 derniers ticks).</p>
+      <p>Les chiffres sous chaque stratégie : produit simulé seul (1 000 d'argent, 1 000 unités) sur les 100 derniers ticks, décision
+         prise avec le passé seul, exécution au tick suivant — même moteur que les backtests. Le bouton applique le choix de A et C
+         via un formulaire GitHub (ton compte) ; B est décidé (cycle).</p>
+      <p>Fiabilité de la prévision (testée hors échantillon, 6 essais, 50 ticks) : erreur A 0,07 · B 0,20 · C 0,05 contre
+         0,79 · 1,09 · 0,33 pour « le prix ne bouge plus » ; prix réels dans la zone : A 96 %, B 85 %, C 62 % (zone de C trop étroite).</p>
+      <p id="check"></p></details>
+  </div>
 
-  <footer>Données : <code>data/history.csv</code> (depuis le 26/11), <code>data/backfill.csv</code> (reconstruit depuis
-    l'historique Git de l'organisateur), <code>market.json</code>. Seuls mon portefeuille et ceux des 3 baselines sont lus.</footer>
+  <div class="tab" id="tab-journal" hidden>
+    <section class="card">
+      <h2>Journal des ordres</h2>
+      <p class="sub">Une ligne par tick du marché, plus récent en haut. Cliquer sur une ligne pour voir le calcul complet.</p>
+      <div class="tablewrap"><table id="log"></table></div>
+    </section>
+  </div>
+
+  <div class="tab" id="tab-choices" hidden>
+    <section class="card">
+      <h2>Mes choix de conception</h2>
+      <p class="sub">Chaque choix départagé par backtest sur l'historique du marché : décision avec les seuls prix passés, ordre exécuté
+         au tick suivant, 100 unités max par tick, pas de vente à découvert, réserve de 50, sans frais. Référence = « ne rien faire ».</p>
+      <div class="tablewrap"><table>
+        <tr><th>Décision</th><th>Options testées</th><th>Choix</th><th>Chiffres mesurés</th></tr>
+        <tr><td>Objectif</td><td>Gain maximal / risque minimal</td><td>Gain maximal</td>
+            <td>Le risque reste mesuré et affiché (pire baisse), pour vérifier que le gain ne vient pas d'un pari dangereux</td></tr>
+        <tr><td>Produit A<br><span class="sub">cycle régulier ~48 ticks</span></td>
+            <td>Garder ; z-score fenêtres 20 et 48 ; cycle</td><td>Z-score 48 (cycle possible via le dashboard)</td>
+            <td>Z-score 48 : +8 415 vs ne rien faire, pire baisse −21,3 % contre −24,3 %. Cycle (walk-forward 150-396) : +9 426 contre +5 817</td></tr>
+        <tr><td>Produit B<br><span class="sub">hausse par vagues ~96 ticks</span></td>
+            <td>Z-score ; garder ; momentum 3 à 50 ; oracle (plafond) ; cycle</td>
+            <td>Momentum 10, puis <b>cycle</b> (prévision à 15 ticks) depuis le 30/11</td>
+            <td>Momentum achetait en retard au sommet (constaté ticks 388-397). Cycle : +5 479 contre +1 873, pire baisse −4,2 % contre −8,5 % ;
+                plateau h = 3 à 20 ; hors échantillon +2 171 contre +909 ; portefeuille complet +17 579 contre +10 578</td></tr>
+        <tr><td>Produit C<br><span class="sub">baisse + cycle rapide ~24 ticks</span></td>
+            <td>Garder ; z-score 20 ; cycle</td><td>Z-score 20 (cycle possible via le dashboard)</td>
+            <td>Z-score 20 : +5 542 vs ne rien faire, pire baisse −24,7 % contre −58,4 %. Cycle (walk-forward) : +6 201 contre +2 999</td></tr>
+        <tr><td>Partage de l'argent</td>
+            <td>Chacun pour soi ; parts égales ; proportionnel ; priorité A → C → B</td><td>Priorité A → C → B</td>
+            <td>+17 035 contre +16 587 et +16 254. « Chacun pour soi » (+17 479) suppose un comportement du marché invérifiable : écarté</td></tr>
+        <tr><td>Réserve d'argent</td><td>Code fourni par l'organisateur</td><td>50 gardés, achats réduits</td>
+            <td>Couvre l'écart entre le prix du calcul et le prix d'exécution</td></tr>
+        <tr><td>Changer de stratégie</td><td>Jeton dans la page ; formulaire GitHub ; à la main</td><td>Formulaire GitHub</td>
+            <td>Un jeton dans une page publique permettrait à n'importe qui de piloter le trader ; chaque changement = 1 commit daté</td></tr>
+        <tr><td>Confidentialité</td><td>Tous les portefeuilles / le mien + baselines</td><td>Le mien + les 3 baselines</td>
+            <td>Les positions des autres étudiants sont annoncées privées</td></tr>
+      </table></div>
+      <p class="sub" style="margin-top:10px">Limites : réglages choisis sur les mêmes données que les tests (d'où les tests hors échantillon) ;
+         forme du modèle cycle choisie en regardant tout l'historique ; pas de frais ; impact de mes ordres sur le prix supposé nul.</p>
+    </section>
+  </div>
+
+  <footer>Données : <code>data/history.csv</code>, <code>data/backfill.csv</code> (reconstruit depuis l'historique Git de l'organisateur),
+    <code>market.json</code>, <code>config/strategies.json</code>. Seuls mon portefeuille et ceux des 3 baselines sont lus.
+    Actualisation automatique toutes les 5 minutes.</footer>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -294,7 +369,7 @@ function zoomOptions(onRange) {
 }
 
 function line(label, data, color, extra = {}) {
-  return { label, data, borderColor: color, backgroundColor: color, borderWidth: 2, pointRadius: 0, spanGaps: true, ...extra };
+  return { label, data, borderColor: color, backgroundColor: color, borderWidth: 2, pointRadius: 0, pointStyle: "line", spanGaps: true, ...extra };
 }
 
 // --- Prévision « tendance + cycle » (testée hors échantillon dans exploration/test_prevision.py) ---
@@ -396,8 +471,8 @@ async function main() {
   const choice = Object.fromEntries(Object.keys(OPTIONS).map(k =>
     [k, OPTIONS[k][config[k]] ? config[k] : DEFAULT_CHOICE[k]]));
   const active = Object.fromEntries(Object.keys(OPTIONS).map(k => [k, OPTIONS[k][choice[k]]]));
-  document.getElementById("stratline").textContent = "Stratégies actives : " +
-    Object.keys(OPTIONS).map(k => `${k} ${stratName(active[k])}`).join(" · ") + " ; argent servi A → C → B.";
+  document.getElementById("stratline").textContent = "Stratégies : " +
+    Object.keys(OPTIONS).map(k => `${k} ${active[k][0] === "cycle" ? "cycle" : stratName(active[k])}`).join(" · ");
   const RULE = {
     zscore: s => `Z-score ${s[1]} : bande bleue = moyenne ± 2 écarts-types ; sous la moyenne → achat, au-dessus → vente (gradué).`,
     momentum: s => `Momentum ${s[1]} : prix au-dessus de la moyenne ET moyenne en hausse → achat ; en dessous ET en baisse → vente ; sinon rien.`,
@@ -522,16 +597,21 @@ async function main() {
     const ghost = (label, color, rot) => ({ ...marker(label, [], color, rot), backgroundColor: "transparent",
       borderWidth: 2, pointRadius: 5, hidden: true });
     ds.push(ghost("Aperçu achat", css("--good"), 0), ghost("Aperçu vente", css("--bad"), 180));
+    // ordres que passerait la stratégie sélectionnée si le prix suivait la prévision (remplis par showPlan)
+    const planned = (label, color, rot) => ({ ...marker(label, [], color, rot), borderColor: color, borderWidth: 0,
+      pointRadius: c => c.raw ? 3 + 6 * Math.min(1, Math.abs(c.raw.u) / 100) : 4 });
+    ds.push(planned("Prévu : achat", css("--good-ghost"), 0), planned("Prévu : vente", css("--bad-ghost"), 180));
     const opt = baseOptions("prix " + p);
     opt.plugins.tooltip.callbacks = { ...dateCb, label: c => c.raw.u !== undefined
       ? `${c.dataset.label} : ${fmt(Math.abs(c.raw.u), 1)} unités à ${fmt(c.parsed.y, 3)}`
       : `${c.dataset.label}${c.dataset.fill ? " (haut)" : ""} : ${fmt(c.parsed.y, 3)}` };
-    opt.plugins.legend.labels.filter = it => !it.text.startsWith("_") && !(it.text.startsWith("Aperçu") && it.hidden);
+    opt.plugins.legend.labels.filter = it => !it.text.startsWith("_") && !(/^(Aperçu|Prévu)/.test(it.text) && it.hidden);
+    opt.plugins.legend.labels.usePointStyle = true;
     const ch = new Chart(document.getElementById(canvasId), { type: "line", options: opt, data: { datasets: ds } });
     charts.push(ch); chartOf[p] = ch;
   }
   const chartOf = {};
-  priceChart("A", "sigA"); priceChart("B", "priceB"); priceChart("C", "sigC");
+  priceChart("A", "chartA"); priceChart("B", "chartB"); priceChart("C", "chartC");
 
   // --- Filtres de période : boutons + zoom à la souris, même plage sur tous les graphiques ---
   try { if (window.ChartZoom) Chart.register(window.ChartZoom); } catch (e) { /* zoom indisponible : boutons seuls */ }
@@ -553,54 +633,106 @@ async function main() {
   try { saved = localStorage.getItem("periode") || "100"; } catch (e) { /* défaut : 100 derniers ticks */ }
   setRange(...(PERIODS[saved] || PERIODS[100]), PERIODS[saved] ? saved : "100");
 
-  // --- Panneau « Choisir la stratégie » : aperçu simulé + lien vers le formulaire GitHub ---
-  const picked = { ...choice };
+  // --- Onglet Produits : choix de stratégie, aperçu simulé, ordres prévus sur la prévision ---
+  const picked = { ...choice }, sims = {};
+  const qtyTxt = u => fmt(Math.abs(u), Math.abs(u) >= 10 || Number.isInteger(Math.round(u * 10) / 10) ? 0 : 1);
   function renderApply() {
-    const btn = document.getElementById("applyBtn");
-    btn.href = WORKFLOW_URL;
+    document.getElementById("applyBtn").href = WORKFLOW_URL;
     const changed = ["A", "C"].some(k => picked[k] !== choice[k]);
     document.getElementById("applyHint").textContent = changed
-      ? `Dans le formulaire : « Run workflow », choisir A = ${picked.A} et C = ${picked.C}, puis « Run workflow ». Le bot l'applique aussitôt.`
-      : "Aperçu identique aux stratégies actives : rien à changer.";
+      ? `Dans le formulaire GitHub : choisir A = ${picked.A} et C = ${picked.C}, puis « Run workflow ». Le bot l'applique aussitôt.`
+      : "Stratégies sélectionnées = stratégies actives : rien à appliquer.";
   }
-  function showGhost(p, trades) {
-    const ch = chartOf[p], ds = ch.data.datasets;
-    const buy = ds.find(d => d.label === "Aperçu achat"), sell = ds.find(d => d.label === "Aperçu vente");
-    const pts = s => trades.filter(o => (o.u > 0) === s).map(o => ({ x: ticks[o.i].t, y: ticks[o.i][p], u: o.u }));
-    buy.data = pts(true); sell.data = pts(false);
-    buy.hidden = sell.hidden = trades.length === 0;
-    ch.update("none");
+  // Ordres qu'enverrait la stratégie s si le prix suivait exactement la prévision :
+  // décision au tick T avec les prix connus jusqu'à T (réels puis prévus), exécution au tick T+1 au prix prévu.
+  function futurePlan(p, s) {
+    const prices = ticks.map(t => t[p]), path = fc[p].mid, out = [];
+    let held = live.me.products[p];   // pas de vente à découvert : on ne vend que ce qu'on détient
+    for (let j = 0; j < path.length - 1; j++) {
+      let u = 100 * signalOf(prices, s);
+      if (u < 0) u = -Math.min(-u, held);
+      held += u;
+      const nxt = path[j + 1];
+      if (Math.abs(u) >= 0.5) out.push({ x: nxt.x, y: nxt.y, u });
+      prices.push(nxt.y);
+    }
+    return out;
   }
-  setTimeout(() => {   // calcul après l'affichage de la page (≈ 1 s pour les stratégies cycle)
-    const start = Math.max(0, ticks.length - 101), sims = {};
+  function setData(p, label, data) {
+    const d = chartOf[p].data.datasets.find(x => x.label === label);
+    d.data = data; d.hidden = data.length === 0;
+  }
+  function showProduct(p) {
+    const s = picked[p], plan = futurePlan(p, OPTIONS[p][s]);
+    setData(p, "Prévu : achat", plan.filter(o => o.u > 0));
+    setData(p, "Prévu : vente", plan.filter(o => o.u < 0));
+    const ghost = s === choice[p] ? [] : sims[p][s].trades;   // active : ses vrais ordres sont déjà affichés
+    const g = sel => ghost.filter(o => (o.u > 0) === sel).map(o => ({ x: ticks[o.i].t, y: ticks[o.i][p], u: o.u }));
+    setData(p, "Aperçu achat", g(true)); setData(p, "Aperçu vente", g(false));
+    chartOf[p].update("none");
+
+    const buys = plan.filter(o => o.u > 0), sells = plan.filter(o => o.u < 0), first = plan[0];
+    const sum = a => a.reduce((x, o) => x + Math.abs(o.u), 0);
+    document.getElementById("plan" + p).innerHTML = plan.length
+      ? `<b>Si le prix suit la prévision</b>, la stratégie ${stratName(OPTIONS[p][s])} passerait d'ici le tick ${fc[p].mid.at(-1).x} :
+         <span class="o-buy">${buys.length} achats (${fmt(sum(buys))} unités)</span> et
+         <span class="o-sell">${sells.length} ventes (${fmt(sum(sells))} unités)</span>.
+         Prochain ordre : <b class="${first.u > 0 ? "o-buy" : "o-sell"}">${first.u > 0 ? "achat" : "vente"} de ${qtyTxt(first.u)}</b> au tick ${first.x}.`
+      : `<b>Si le prix suit la prévision</b>, la stratégie ${stratName(OPTIONS[p][s])} ne passerait aucun ordre d'ici le tick ${fc[p].mid.at(-1).x}.`;
+
+    const sim = k => sims[p][k], gain = k => sim(k).final - sims[p].hold.final;
+    document.getElementById("opts" + p).innerHTML = Object.keys(OPTIONS[p]).map(k => `
+      <button class="opt${k === s ? " on" : ""}" data-p="${p}" data-s="${k}">
+        <span class="t">${stratName(OPTIONS[p][k])}${k === choice[p] ? '<span class="tag">active</span>' : ""}</span>
+        <span class="s">100 derniers ticks : <b class="${gain(k) >= 0 ? "up" : "down"}">${gain(k) >= 0 ? "+" : "−"}${fmt(Math.abs(gain(k)))}</b>
+          vs garder · pire baisse ${fmt(sim(k).dd, 1)} %</span></button>`).join("");
+
+    const now = lastTick[p], at15 = fc[p].mid[Math.min(15, fc[p].mid.length - 1)].y, held = live.me.products[p];
+    const facts = [
+      ["Prix actuel", fmt(now, 3), `tick ${lastTick.t}`],
+      ["Unités détenues", fmt(held, 1), `${held >= 1000 ? "+" : "−"}${fmt(Math.abs(held - 1000), 1)} vs départ · ${fmt(held * now)} en valeur`],
+      ["Apport de l'algo", `<span class="${contrib[p] >= 0 ? "up" : "down"}">${contrib[p] >= 0 ? "+" : "−"}${fmt(Math.abs(contrib[p]))}</span>`, `depuis le tick ${algoStart}`],
+      ["Prévision à 15 ticks", fmt(at15, 3), `${at15 >= now ? "+" : "−"}${fmt(Math.abs(100 * (at15 / now - 1)), 1)} % · cycle ${fc[p].T} ticks`],
+    ];
+    document.getElementById("facts" + p).innerHTML = facts.map(([l, v, h]) =>
+      `<div class="fact"><div class="label">${l}</div><div class="v">${v}</div><div class="hint">${h}</div></div>`).join("");
+    renderApply();
+  }
+  setTimeout(() => {   // calculs lourds après l'affichage (≈ 1 à 2 s pour les stratégies cycle)
+    const start = Math.max(0, ticks.length - 101);
     for (const p of P) {
       const prices = ticks.map(t => t[p]);
       sims[p] = { hold: simulate(prices, ["zscore", 1e9], start) };   // fenêtre impossible → signal 0 = garder
       for (const [name, s] of Object.entries(OPTIONS[p])) sims[p][name] = simulate(prices, s, start);
+      showProduct(p);
     }
-    const cell = (p, name) => {
-      const r = sims[p][name], gain = r.final - sims[p].hold.final;
-      return `<button class="opt${picked[p] === name ? " on" : ""}" data-p="${p}" data-s="${name}">${stratName(OPTIONS[p][name])}
-        ${choice[p] === name ? "(active)" : ""}<span class="sub">${gain >= 0 ? "+" : "−"}${fmt(Math.abs(gain))} vs garder ·
-        pire baisse ${fmt(r.dd, 1)} % · ${r.trades.length} ordres</span></button>`;
-    };
-    const draw = () => {
-      document.getElementById("stratTable").innerHTML =
-        `<tr><th>Produit</th><th>Stratégies (cliquer pour l'aperçu sur le graphique)</th><th>Garder (référence)</th></tr>` +
-        P.map(p => `<tr><td>${p}</td><td>${Object.keys(OPTIONS[p]).map(n => cell(p, n)).join("")}</td>
-          <td class="num">pire baisse ${fmt(sims[p].hold.dd, 1)} %</td></tr>`).join("");
-      renderApply();
-    };
-    draw();
-    document.getElementById("stratTable").onclick = e => {
+    document.getElementById("tab-products").addEventListener("click", e => {
       const b = e.target.closest("button.opt");
-      if (!b) return;
-      const { p, s } = b.dataset;
-      picked[p] = s;
-      showGhost(p, s === choice[p] ? [] : sims[p][s].trades);   // active : ses vrais ordres sont déjà affichés
-      draw();
-    };
+      if (b) { picked[b.dataset.p] = b.dataset.s; showProduct(b.dataset.p); }
+    });
   }, 50);
+
+  // --- Onglets et choix du produit (un graphique caché est redimensionné quand on l'affiche) ---
+  const tabCharts = { overview: [charts[0], charts[1]], products: [], journal: [], choices: [] };
+  function openTab(name) {
+    document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+    document.querySelectorAll(".tab").forEach(t => t.hidden = t.id !== "tab-" + name);
+    document.getElementById("periods").hidden = !(name === "overview" || name === "products");
+    (name === "products" ? Object.values(chartOf) : tabCharts[name]).forEach(c => c.resize());
+    try { localStorage.setItem("onglet", name); } catch (e) { /* stockage indisponible */ }
+  }
+  function openProduct(k) {
+    document.querySelectorAll("#prodSeg button").forEach(b => b.classList.toggle("on", b.dataset.k === k));
+    document.querySelectorAll("[data-prod]").forEach(s => s.hidden = s.dataset.prod !== k);
+    chartOf[k].resize();
+    try { localStorage.setItem("produit", k); } catch (e) { /* stockage indisponible */ }
+  }
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => openTab(b.dataset.tab));
+  document.querySelectorAll("#prodSeg button").forEach(b => b.onclick = () => openProduct(b.dataset.k));
+  let savedTab = "overview", savedProd = "A";
+  try { savedTab = localStorage.getItem("onglet") || "overview"; savedProd = localStorage.getItem("produit") || "A"; } catch (e) { /* défauts */ }
+  openProduct(OPTIONS[savedProd] ? savedProd : "A");
+  openTab(tabCharts[savedTab] ? savedTab : "overview");
 
   // --- Apport de l'algo par produit : (mes unités − 1000) × variation du prix, tick par tick ---
   const contrib = { A: 0, B: 0, C: 0 };
@@ -616,21 +748,30 @@ async function main() {
   const rank = 1 + [last.rt, last.rb, last.rs].filter(v => v > last.me).length;
   const myDD = drawdown(ddRows.map(r => r.me)), holdDD = drawdown(ddRows.map(r => r.hold));
   const lastLog = hist[hist.length - 1];
-  const tiles = [
-    ["Ma valeur (tick " + last.t + ")", fmt(last.me), `${last.me >= first.me ? "+" : ""}${fmt(100 * (last.me / first.me - 1), 1)} % depuis le tick 1`, ""],
-    ["Écart vs ne rien faire", (gap >= 0 ? "+" : "") + fmt(gap), "ce que l'algo a apporté", gap > 0 ? "up" : gap < 0 ? "down" : ""],
-    ["Rang vs 3 baselines", rank + " / 4", rank === 1 ? "devant les trois" : "", ""],
-    ["Pire baisse depuis le tick " + algoStart, fmt(Math.min(...myDD), 1) + " %", `ne rien faire : ${fmt(Math.min(...holdDD), 1)} %`, ""],
-    ["Apport de l'algo par produit", P.map(k => `${k} ${contrib[k] >= 0 ? "+" : "−"}${fmt(Math.abs(contrib[k]))}`).join(" · "),
-      `depuis le tick ${algoStart} : (mes unités − 1 000) × variation du prix`, ""],
+  // Bandeau : valeur, apport, rang, décision en cours
+  const gapCls = gap > 0 ? "up" : gap < 0 ? "down" : "flat";
+  const pill = k => { const s = decision[k], u = 100 * s;
+    return `<div class="pill ${s > 0 ? "buy" : s < 0 ? "sell" : ""}">${k}<b class="${s > 0 ? "o-buy" : s < 0 ? "o-sell" : ""}">${
+      s > 0 ? "achat " + fmt(u, Math.abs(u) < 10 ? 1 : 0) : s < 0 ? "vente " + fmt(-u, Math.abs(u) < 10 ? 1 : 0) : "rien"}</b></div>`; };
+  document.getElementById("hero").innerHTML = `
+    <div><div class="label">Ma valeur · tick ${last.t}</div><div class="big num">${fmt(last.me)}</div>
+      <div class="hint">${last.me >= first.me ? "+" : "−"}${fmt(Math.abs(100 * (last.me / first.me - 1)), 1)} % depuis le tick 1 (17 374)</div></div>
+    <div><div class="label">Apport de l'algo</div>
+      <div class="mid num"><span class="chip ${gapCls}">${gap >= 0 ? "+" : "−"}${fmt(Math.abs(gap))}</span></div>
+      <div class="hint">écart avec « ne rien faire »</div>
+      <div class="label" style="margin-top:12px">Rang</div><div class="mid num">${rank} / 4</div>
+      <div class="hint">${rank === 1 ? "devant les 3 traders de référence" : "face aux 3 traders de référence"}</div></div>
+    <div><div class="label">Décision en cours (unités)</div><div class="pills">${P.map(pill).join("")}</div>
+      <div class="hint">calculée le ${decision.updated_at.replace("T", " ").slice(0, 16)} UTC, exécutée au prochain tick</div></div>`;
+  const kpis = [
+    ["Apport par produit", P.map(k => `${k} <span class="${contrib[k] >= 0 ? "up" : "down"}">${contrib[k] >= 0 ? "+" : "−"}${fmt(Math.abs(contrib[k]))}</span>`).join(" · "),
+      `depuis le tick ${algoStart}`],
     ["Argent disponible", fmt(live.me.money, 1),
-      `dont ${fmt(Math.max(0, live.me.money - 50), 1)} utilisables (réserve 50) · investi en unités : ${fmt(liveRow.me - live.me.money)} `
-      + `(${fmt(100 * (1 - live.me.money / liveRow.me), 1)} %)`, ""],
-    ["Décision en cours", `A ${decision.A.toFixed(2)} · B ${decision.B.toFixed(2)} · C ${decision.C.toFixed(2)}`,
-      `×100 unités ; + achat, − vente — calculée ${decision.updated_at.replace("T", " ").slice(0, 16)} UTC`, ""],
+      `${fmt(Math.max(0, live.me.money - 50), 1)} utilisables (réserve 50) · ${fmt(100 * (1 - live.me.money / liveRow.me), 1)} % investi en unités`],
+    ["Pire baisse depuis le tick " + algoStart, fmt(Math.min(...myDD), 1) + " %", `ne rien faire : ${fmt(Math.min(...holdDD), 1)} %`],
   ];
-  document.getElementById("tiles").innerHTML = tiles.map(([l, v, h, cls]) =>
-    `<div class="tile"><div class="label">${l}</div><div class="val ${cls}">${v}</div><div class="hint">${h}</div></div>`).join("");
+  document.getElementById("tiles").innerHTML = kpis.map(([l, v, h]) =>
+    `<div class="kpi"><div class="label">${l}</div><div class="val num">${v}</div><div class="hint">${h}</div></div>`).join("");
 
   // --- Contrôle de cohérence : z recalculé ici vs z enregistré par l'algo ---
   const zChecked = Object.keys(zLast).filter(k => lastLog[`z_${k}`] !== "");
@@ -746,11 +887,12 @@ async function main() {
       tr.querySelector(".more").textContent = det.hidden ? "Voir le calcul détaillé" : "Masquer le calcul"; }
   };
 
-  const lag = lastLogged !== null && lastLogged < last.t
-    ? ` Journal de l'algo en retard (dernier tick journalisé : ${lastLogged}) — valeurs en direct quand même.` : "";
+  const late = lastLogged !== null && lastLogged < last.t;
+  document.getElementById("live").classList.toggle("late", late);
+  document.getElementById("live").title = `Valeurs en direct comme le leaderboard ; page chargée à ${new Date().toLocaleTimeString("fr-FR")}, ` +
+    `actualisation toutes les ${REFRESH_MIN} min.` + (late ? ` Le bot n'a pas encore recalculé depuis le tick ${lastLogged}.` : "");
   document.getElementById("status").textContent =
-    `Dernier tick : ${last.t} (${(timeOf[last.t] || "").replace("T", " ").slice(0, 16)} UTC), valeurs en direct comme le leaderboard — ` +
-    `page chargée à ${new Date().toLocaleTimeString("fr-FR")}, actualisation auto toutes les ${REFRESH_MIN} min.${lag}`;
+    `En direct · tick ${last.t} · ${(timeOf[last.t] || "").replace("T", " ").slice(5, 16)} UTC` + (late ? " · bot en retard" : "");
 }
 
 main().catch(e => { document.getElementById("status").textContent = "Erreur de chargement : " + e.message; });
