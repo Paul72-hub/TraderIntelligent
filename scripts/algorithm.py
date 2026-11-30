@@ -1,4 +1,4 @@
-import csv, json, time
+import csv, json, math, time
 import statistics as st
 from pathlib import Path
 import requests
@@ -13,15 +13,34 @@ HISTORY_CSV = Path("data/history.csv")
 
 MIN_MONEY_RESERVE = 50 # never let a buy signal spend below this much money
 
-# Stratégie par produit, choisie par backtest (voir DECISIONS.md) :
-#   ("zscore", n)   : retour à la moyenne, moyenne/écart-type sur n ticks
-#   ("momentum", n) : suivi de tendance, moyenne sur n ticks + sa pente
-STRATEGIES = {
-    "A": ("zscore", 48),    # cycle régulier ~48 ticks, pas de tendance
-    "B": ("momentum", 10),  # tendance haussière par vagues ~100 ticks
-    "C": ("zscore", 20),    # baisse + cycle rapide ~22 ticks
+# Stratégies possibles par produit, réglages choisis par backtest (voir DECISIONS.md) :
+#   ("zscore", n)              : retour à la moyenne, moyenne/écart-type sur n ticks
+#   ("momentum", n)            : suivi de tendance, moyenne sur n ticks + sa pente
+#   ("cycle", h, log, fenêtre) : modèle tendance + cycle ajusté sur le passé, signal = variation
+#                                prévue à h ticks / écart-type du modèle (log : ajusté sur log(prix))
+OPTIONS = {
+    "A": {"zscore": ("zscore", 48), "cycle": ("cycle", 15, False, None)},
+    "B": {"momentum": ("momentum", 10), "cycle": ("cycle", 15, False, None)},
+    "C": {"zscore": ("zscore", 20), "cycle": ("cycle", 15, True, 150)},
 }
+DEFAULT_CHOICE = {"A": "zscore", "B": "cycle", "C": "zscore"}
+CONFIG_FILE = Path("config/strategies.json")   # choix modifiable via l'action GitHub « Changer de stratégie »
 MOMENTUM_SLOPE_LAG = 5          # pente = moyenne actuelle vs moyenne d'il y a 5 ticks
+
+
+def load_strategies():
+    """Stratégie choisie pour chaque produit : config/strategies.json, sinon valeurs par défaut.
+    Un nom inconnu est ignoré (on garde le défaut) plutôt que de faire planter le bot."""
+    choice = dict(DEFAULT_CHOICE)
+    if CONFIG_FILE.exists():
+        with open(CONFIG_FILE, encoding="utf-8") as f:
+            for p, name in json.load(f).items():
+                if p in OPTIONS and name in OPTIONS[p]:
+                    choice[p] = name
+    return {p: OPTIONS[p][choice[p]] for p in OPTIONS}
+
+
+STRATEGIES = load_strategies()
 BUY_PRIORITY = ["A", "C", "B"]  # répartition de l'argent entre achats (règle c, backtest portefeuille)
 
 def fetch_json(url):
@@ -49,14 +68,66 @@ def momentum(prices, window, lag=MOMENTUM_SLOPE_LAG):
     ma_before = st.mean(prices[-window - lag:-lag])
     return prices[-1] > ma_now, ma_now > ma_before
 
+def _solve(M, v):
+    """Résout M·x = v (élimination de Gauss avec pivot), pour le petit système 4×4."""
+    n = len(v)
+    A = [row[:] + [v[i]] for i, row in enumerate(M)]
+    for c in range(n):
+        p = max(range(c, n), key=lambda r: abs(A[r][c]))
+        A[c], A[p] = A[p], A[c]
+        for r in range(c + 1, n):
+            f = A[r][c] / A[c][c]
+            for k in range(c, n + 1):
+                A[r][k] -= f * A[c][k]
+    x = [0.0] * n
+    for r in range(n - 1, -1, -1):
+        x[r] = (A[r][n] - sum(A[r][k] * x[k] for k in range(r + 1, n))) / A[r][r]
+    return x
+
+
+def fit_cycle(prices, log=False, window=None):
+    """Ajuste prix(t) = a + b·t + c·sin(2πt/T) + d·cos(2πt/T) sur le PASSÉ (moindres carrés),
+    T cherché de 10 à 160 ticks. Renvoie (f, écart-type de l'erreur, T, transformation inverse)."""
+    ys = [math.log(x) for x in prices] if log else list(prices)
+    ts = list(range(len(prices)))
+    if window:
+        ys, ts = ys[-window:], ts[-window:]
+    best = None
+    for T in range(10, 161):
+        w = 2 * math.pi / T
+        X = [(1.0, t, math.sin(w * t), math.cos(w * t)) for t in ts]
+        M = [[sum(r[i] * r[j] for r in X) for j in range(4)] for i in range(4)]
+        v = [sum(r[i] * y for r, y in zip(X, ys)) for i in range(4)]
+        c = _solve(M, v)
+        f = (lambda c, w: lambda t: c[0] + c[1] * t + c[2] * math.sin(w * t) + c[3] * math.cos(w * t))(c, w)
+        sse = sum((f(t) - y) ** 2 for t, y in zip(ts, ys))
+        if best is None or sse < best[0]:
+            best = (sse, f, T)
+    sse, f, T = best
+    return f, math.sqrt(sse / len(ys)), T, (math.exp if log else (lambda y: y))
+
+
+_fits = {}   # cache : le signal et la phrase du journal réutilisent le même ajustement
+
+
+def cycle_forecast(prices, h, log, window):
+    """(variation prévue / écart-type, prix modèle maintenant, prix prévu dans h ticks, période T)."""
+    key = (len(prices), prices[-1], log, window)
+    if key not in _fits:
+        _fits[key] = fit_cycle(prices, log, window)
+    f, sd, T, back = _fits[key]
+    now = len(prices) - 1
+    ratio = (f(now + h) - f(now)) / sd if sd > 0 else 0.0
+    return ratio, back(f(now)), back(f(now + h)), T
+
 # --- Le signal (la fonction demandée par le sujet) ----------------------------
 def compute_signal(prices, strategy):
     """
     prices   : historique d'UN produit (du plus ancien au plus récent)
-    strategy : ("zscore", n) ou ("momentum", n)
+    strategy : ("zscore", n), ("momentum", n) ou ("cycle", h, log, fenêtre)
     Renvoie un float dans [-1, 1] : positif = achat, négatif = vente, 0 = rien.
     """
-    kind, window = strategy
+    kind, window = strategy[:2]
     if kind == "zscore":                      # retour à la moyenne
         z = zscore(prices, window)
         if z is None:
@@ -72,6 +143,12 @@ def compute_signal(prices, strategy):
         if not above and not rising:
             return -1.0                       # tendance baissière confirmée
         return 0.0                            # signaux contradictoires : on attend
+    if kind == "cycle":                       # anticipe le cycle (modèle ajusté sur le passé seul)
+        h, log, win = strategy[1:]
+        if len(prices) < 100:                 # trop court pour trouver un cycle fiable
+            return 0.0
+        ratio = cycle_forecast(prices, h, log, win)[0]
+        return max(-1.0, min(1.0, ratio))     # hausse prévue -> achat, baisse -> vente, gradué
     raise ValueError(f"stratégie inconnue : {kind}")
 
 # --- Répartition de l'argent entre les achats --------------------------------
@@ -102,7 +179,7 @@ def allocate(raw, money, prices_now):
 # --- Journal ------------------------------------------------------------------
 def make_reason(p, prices, raw, final):
     """Phrase d'une ligne pour le journal de décisions."""
-    kind, window = STRATEGIES[p]
+    kind, window = STRATEGIES[p][:2]
     units = f"{abs(100 * final):.1f}".removesuffix(".0")   # 1.4 reste 1.4 (avant : arrondi à 1)
     if final > 0:
         # comparé au brut ARRONDI : 0.15 vs 0.1501 n'est pas une réduction (bug 27/11)
@@ -117,6 +194,12 @@ def make_reason(p, prices, raw, final):
             return f"{p} : historique insuffisant, rien"
         position = "sous" if z < 0 else "au-dessus de"
         return f"{p} {position} sa moyenne {window} (z={z:+.2f}) → {action}"
+    if kind == "cycle":
+        if len(prices) < 100:
+            return f"{p} : historique insuffisant, rien"
+        ratio, now, later, T = cycle_forecast(prices, *STRATEGIES[p][1:])
+        return (f"{p} cycle {T} ticks : prévision {now:.3f} → {later:.3f} dans {window} ticks "
+                f"({ratio:+.2f} σ) → {action}")
     m = momentum(prices, window)
     if m is None:
         return f"{p} : historique insuffisant, rien"
@@ -171,9 +254,9 @@ def main():
     for p in products:
         row[f"price_{p}"] = last[p]
     for p in products:
-        kind, window = STRATEGIES[p]
+        kind, window = STRATEGIES[p][:2]
         z = zscore(series[p], window) if kind == "zscore" else None
-        row[f"z_{p}"] = "" if z is None else round(z, 3)   # vide pour B (momentum)
+        row[f"z_{p}"] = "" if z is None else round(z, 3)   # vide si la stratégie n'est pas le z-score
         row[f"signal_{p}"] = decision[p]
     row["money"] = round(holdings["money"], 2)
     for p in products:

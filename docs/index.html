@@ -72,14 +72,19 @@
                     border-radius: 6px; padding: 4px 10px; cursor: pointer; }
   .periods button.on { border-color: var(--me); color: var(--me); }
   .periods .hint { font-size: .8rem; }
+  .btn { display: inline-block; color: var(--surface); background: var(--me); border-radius: 6px; padding: 6px 12px;
+         text-decoration: none; font-size: .9rem; }
+  .opt { font: inherit; font-size: .85rem; color: var(--ink); background: var(--surface); border: 1px solid var(--border);
+         border-radius: 6px; padding: 4px 8px; margin: 2px 4px 2px 0; cursor: pointer; text-align: left; }
+  .opt.on { border-color: var(--me); box-shadow: inset 0 0 0 1px var(--me); }
+  .opt .sub { display: block; margin: 0; font-size: .78rem; }
   footer { color: var(--ink-2); font-size: .8rem; margin-top: 24px; }
 </style>
 </head>
 <body>
 <main>
   <h1>Trader Intelligent</h1>
-  <p class="sub">ENSIM Trade Center — trader <code>paul_transon</code>. Stratégie : retour à la moyenne (z-score)
-     sur A (fenêtre 48) et C (fenêtre 20), suivi de tendance (momentum 10) sur B ; argent servi A → C → B.
+  <p class="sub">ENSIM Trade Center — trader <code>paul_transon</code>. <span id="stratline"></span>
      <span id="status">Chargement…</span></p>
 
   <div class="tiles" id="tiles"></div>
@@ -121,9 +126,12 @@
           <td>+8 415 vs ne rien faire (14 215 contre 5 800) ; pire baisse −21,3 % contre −24,3 %.
               Fenêtre ≈ durée du cycle ; la fenêtre 20 marche aussi (+7 713)</td></tr>
       <tr><td>Produit B<br><span class="sub">tendance haussière par vagues ~100 ticks</span></td>
-          <td>Z-score ; garder ; momentum fenêtres 3 à 50 ; oracle (triche, sert de plafond)</td><td>Momentum, fenêtre 10</td>
-          <td>Z-score perd dans tous les réglages (−5 963 à −102). Momentum 10 : +3 512 vs garder ; pire baisse −8,9 % contre −17,8 %.
-              Robuste : plateau de 3 à 10 (+3 450 à +3 786). Hors échantillon (choisi sur la 1re moitié, jugé sur la 2e) : +1 681</td></tr>
+          <td>Z-score ; garder ; momentum fenêtres 3 à 50 ; oracle (triche, sert de plafond) ; <b>cycle</b> (30/11)</td>
+          <td>Momentum 10, puis <b>cycle, prévision à 15 ticks</b> depuis le 30/11</td>
+          <td>Z-score perd dans tous les réglages (−5 963 à −102). Momentum 10 : +3 512 vs garder, mais achète en retard au sommet
+              (constaté en réel, ticks 388-397). <b>Cycle</b> (walk-forward, ticks 150-396) : +5 479 contre +1 873 pour le momentum ;
+              pire baisse −4,2 % contre −8,5 % ; plateau de h = 3 à 20 (+5 034 à +5 511) ; hors échantillon +2 171 contre +909.
+              Portefeuille complet (argent partagé) : +17 579 contre +10 578</td></tr>
       <tr><td>Produit C<br><span class="sub">baisse + cycle rapide ~22 ticks</span></td>
           <td>Garder ; z-score fenêtre 20</td><td>Z-score, fenêtre 20</td>
           <td>+5 542 vs ne rien faire (7 764 contre 2 223) ; pire baisse −24,7 % contre −58,4 %</td></tr>
@@ -140,28 +148,39 @@
        d'où le test hors échantillon sur B), pas de frais de transaction, impact de mes ordres sur le prix supposé nul.</p>
   </section>
 
+  <section class="card">
+    <h2>Choisir la stratégie (aperçu puis application)</h2>
+    <p class="sub">Aperçu : chaque produit simulé seul (1 000 d'argent, 1 000 unités) sur les 100 derniers ticks, décision prise
+       avec le passé seul à chaque tick, exécution au tick suivant (même moteur que les backtests). Cliquer sur une stratégie
+       affiche ses ordres simulés en triangles creux sur le graphique du produit. B est décidé (cycle) ; le formulaire change A et C.</p>
+    <div class="tablewrap"><table id="stratTable"><tr><td>Calcul de l'aperçu…</td></tr></table></div>
+    <p style="margin:12px 0 0"><a class="btn" id="applyBtn" target="_blank" rel="noopener">Appliquer sur GitHub</a>
+       <span class="sub" id="applyHint"></span></p>
+  </section>
+
   <div class="grid2">
     <section class="card">
-      <h2>Signal A — prix et bandes (fenêtre 48)</h2>
-      <p class="sub">Sous la moyenne → achat ; au-dessus → vente. Sur une bande (±2σ) → ordre maximal (100 unités).
-         ▲ achat / ▼ vente exécutés. Pointillés orange = prévision.</p>
+      <h2 id="titleA">Produit A</h2>
+      <p class="sub">▲ achat / ▼ vente exécutés. Pointillés orange = prévision.
+         <span id="ruleA"></span></p>
       <div class="chart"><canvas id="sigA"></canvas></div>
     </section>
     <section class="card">
-      <h2>Signal B — prix et moyenne (momentum 10)</h2>
-      <p class="sub">Prix au-dessus de la moyenne ET moyenne en hausse → achat ; en dessous ET en baisse → vente ; sinon rien.
-         ▲ achat / ▼ vente exécutés. Pointillés orange = prévision.</p>
+      <h2 id="titleB">Produit B</h2>
+      <p class="sub">▲ achat / ▼ vente exécutés. Pointillés orange = prévision.
+         <span id="ruleB"></span></p>
       <div class="chart"><canvas id="priceB"></canvas></div>
     </section>
     <section class="card">
-      <h2>Signal C — prix et bandes (fenêtre 20)</h2>
-      <p class="sub">Même règle ; la moyenne courte suit la baisse et isole le petit cycle.
-         ▲ achat / ▼ vente exécutés. Pointillés orange = prévision.</p>
+      <h2 id="titleC">Produit C</h2>
+      <p class="sub">▲ achat / ▼ vente exécutés. Pointillés orange = prévision.
+         <span id="ruleC"></span></p>
       <div class="chart"><canvas id="sigC"></canvas></div>
     </section>
   </div>
   <p class="sub" style="margin-top:12px"><b>Prévision</b> (pointillés orange, 50 ticks) : tendance + cycle ajustés sur l'historique,
-     zone orange = ±2 écarts-types d'erreur. <b>L'algo ne l'utilise pas</b> : elle sert seulement à suivre où le prix devrait aller.
+     zone orange = ±2 écarts-types d'erreur. C'est le modèle de la stratégie « cycle » : <b>l'algo s'en sert pour les produits
+     en cycle</b> (réajusté à chaque tick sur le passé seul) ; pour les autres produits, elle sert seulement à suivre.
      Testée hors échantillon (ajustée sur le passé, comparée aux 50 ticks suivants, 6 essais) : erreur moyenne
      A 0,07 · B 0,20 · C 0,05, contre 0,79 · 1,09 · 0,33 pour « le prix ne bouge plus » ; meilleure dans 6 essais sur 6.
      Prix réels dans la zone : A 96 %, B 85 %, C 62 % (zone de C trop étroite : la lire avec prudence).</p>
@@ -189,7 +208,17 @@ const MARKET_URL = ORGA + "/docs/data/market.json";
 // Seuls portefeuilles lus (décision confidentialité) : le mien + les 3 baselines
 const LIVE_TRADERS = { me: "paul_transon", rt: "random_trader", rb: "random_buyer", rs: "random_seller" };
 const REFRESH_MIN = 5;
-const WINDOWS = { A: 48, C: 20 };   // mêmes réglages que scripts/algorithm.py
+// Stratégies possibles : mêmes réglages que OPTIONS dans scripts/algorithm.py
+const OPTIONS = {
+  A: { zscore: ["zscore", 48], cycle: ["cycle", 15, false, null] },
+  B: { momentum: ["momentum", 10], cycle: ["cycle", 15, false, null] },
+  C: { zscore: ["zscore", 20], cycle: ["cycle", 15, true, 150] },
+};
+const DEFAULT_CHOICE = { A: "zscore", B: "cycle", C: "zscore" };
+const LABEL = { zscore: "retour à la moyenne (z-score)", momentum: "suivi de tendance (momentum)",
+                cycle: "anticipation du cycle (tendance + cycle)" };
+const stratName = s => s[0] === "cycle" ? `cycle, prévision à ${s[1]} ticks` : `${s[0] === "zscore" ? "z-score" : "momentum"} ${s[1]}`;
+const WORKFLOW_URL = "https://github.com/Paul72-hub/TraderIntelligent/actions/workflows/set_strategy.yml";
 const START = { money: 1000, A: 1000, B: 1000, C: 1000 };
 
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -241,10 +270,12 @@ function drawdown(values) {
 function baseOptions(yTitle, ySuffix = "") {
   return {
     responsive: true, maintainAspectRatio: false, animation: false,
-    interaction: { mode: "index", intersect: false },
+    // "nearest" sur l'axe x : associe les points par TICK (l'ancien "index" les associait par position
+    // dans la liste → mélangeait la prévision, qui commence au dernier tick, avec le début de l'historique)
+    interaction: { mode: "nearest", axis: "x", intersect: false },
     plugins: {
       legend: { labels: { color: css("--ink-2"), boxWidth: 14, boxHeight: 2 } },
-      tooltip: { callbacks: {} }
+      tooltip: { callbacks: {}, filter: it => !it.dataset.label.startsWith("_") }
     },
     scales: {
       x: { type: "linear", title: { display: true, text: "tick", color: css("--ink-2") },
@@ -308,14 +339,74 @@ function forecast(ticks, p) {
   return { T: m.T, mid, up, lo };
 }
 
+// Même calcul que cycle_forecast() dans algorithm.py : temps = position dans l'historique (0, 1, 2…)
+function cycleForecast(prices, h, log, win) {
+  let ys = prices.map(x => log ? Math.log(x) : x), ts = ys.map((_, i) => i);
+  if (win) { ys = ys.slice(-win); ts = ts.slice(-win); }
+  const m = fitCycle(ts, ys), now = prices.length - 1, back = y => log ? Math.exp(y) : y;
+  return { ratio: m.sd > 0 ? (m.f(now + h) - m.f(now)) / m.sd : 0, now: back(m.f(now)), later: back(m.f(now + h)), T: m.T, sd: m.sd };
+}
+// Signal brut d'une stratégie (même code que compute_signal() dans algorithm.py)
+function signalOf(prices, s) {
+  const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+  if (s[0] === "zscore") {
+    if (prices.length < s[1]) return 0;
+    const r = prices.slice(-s[1]), m = avg(r), sd = Math.sqrt(avg(r.map(x => (x - m) ** 2)));
+    return sd === 0 ? 0 : Math.max(-1, Math.min(1, -(prices[prices.length - 1] - m) / sd / 2));
+  }
+  if (s[0] === "momentum") {
+    const n = s[1], lag = 5;
+    if (prices.length < n + lag) return 0;
+    const now = avg(prices.slice(-n)), before = avg(prices.slice(-n - lag, -lag)), p = prices[prices.length - 1];
+    return p > now && now > before ? 1 : p < now && now < before ? -1 : 0;
+  }
+  if (prices.length < 100) return 0;
+  return Math.max(-1, Math.min(1, cycleForecast(prices, s[1], s[2], s[3]).ratio));
+}
+// Backtest d'UN produit seul (1000 d'argent / 1000 unités au tick `start`), même moteur que
+// exploration/backtest_B.py : décision sur le passé, exécution au tick suivant, 100 unités max, réserve 50
+function simulate(prices, s, start) {
+  let money = 1000, units = 1000, peak = -Infinity, worst = 0;
+  const trades = [], values = [];
+  for (let t = start; t < prices.length - 1; t++) {
+    let sig = signalOf(prices.slice(0, t + 1), s);
+    if (sig > 0) sig = money <= 50 ? 0 : Math.min(sig, (money - 50) / prices[t] / 100);
+    let q = 100 * sig;
+    const px = prices[t + 1];
+    if (q < 0) q = -Math.min(-q, units);
+    if (q > 0) q = Math.min(q, money / px);
+    money -= q * px; units += q;
+    if (Math.abs(q) >= 0.05) trades.push({ i: t + 1, u: q });
+    const v = money + units * px;
+    values.push(v); peak = Math.max(peak, v); worst = Math.min(worst, (v - peak) / peak);
+  }
+  return { final: values[values.length - 1], dd: 100 * worst, trades };
+}
+
 async function main() {
   const liveKeys = Object.keys(LIVE_TRADERS);
-  const [histTxt, backTxt, marketTxt, decisionTxt, ...liveTxt] = await Promise.all([
+  const [histTxt, backTxt, marketTxt, decisionTxt, configTxt, ...liveTxt] = await Promise.all([
     getText(RAW + "/data/history.csv"), getText(RAW + "/data/backfill.csv"), getText(MARKET_URL),
-    getText(RAW + "/decision.json"),
+    getText(RAW + "/decision.json"), getText(RAW + "/config/strategies.json").catch(() => "{}"),
     ...liveKeys.map(k => getText(`${ORGA}/traders/${LIVE_TRADERS[k]}/holdings.json`))]);
   const hist = parseCSV(histTxt), back = parseCSV(backTxt), market = JSON.parse(marketTxt);
   const decision = JSON.parse(decisionTxt);   // la décision EN COURS (le journal n'a qu'1 ligne par tick)
+  // Stratégie active par produit (config/strategies.json, comme algorithm.py ; nom inconnu → défaut)
+  const config = JSON.parse(configTxt);
+  const choice = Object.fromEntries(Object.keys(OPTIONS).map(k =>
+    [k, OPTIONS[k][config[k]] ? config[k] : DEFAULT_CHOICE[k]]));
+  const active = Object.fromEntries(Object.keys(OPTIONS).map(k => [k, OPTIONS[k][choice[k]]]));
+  document.getElementById("stratline").textContent = "Stratégies actives : " +
+    Object.keys(OPTIONS).map(k => `${k} ${stratName(active[k])}`).join(" · ") + " ; argent servi A → C → B.";
+  const RULE = {
+    zscore: s => `Z-score ${s[1]} : bande bleue = moyenne ± 2 écarts-types ; sous la moyenne → achat, au-dessus → vente (gradué).`,
+    momentum: s => `Momentum ${s[1]} : prix au-dessus de la moyenne ET moyenne en hausse → achat ; en dessous ET en baisse → vente ; sinon rien.`,
+    cycle: s => `Cycle : modèle tendance + cycle réajusté à chaque tick sur le passé ; la prévision monte dans les ${s[1]} prochains ticks → achat, elle descend → vente (gradué).`,
+  };
+  for (const k of Object.keys(OPTIONS)) {
+    document.getElementById("title" + k).textContent = `Produit ${k} — prix, ${stratName(active[k])}`;
+    document.getElementById("rule" + k).textContent = RULE[active[k][0]](active[k]);
+  }
   const live = Object.fromEntries(liveKeys.map((k, i) => [k, JSON.parse(liveTxt[i])]));
   const ticks = market.history;
   const timeOf = Object.fromEntries(ticks.map(t => [t.t, t.timestamp]));
@@ -399,8 +490,9 @@ async function main() {
   const zLast = {}, fc = {};
   function priceChart(p, canvasId) {
     const price = ticks.map(t => t[p]), ds = [];
-    if (WINDOWS[p]) {   // A, C : moyenne et bande ±2σ (recalculées comme zscore() dans algorithm.py)
-      const w = WINDOWS[p], mean = [], up = [], lo = [];
+    const [kind, w] = active[p];
+    if (kind === "zscore") {   // moyenne et bande ±2σ (recalculées comme zscore() dans algorithm.py)
+      const mean = [], up = [], lo = [];
       for (let i = w - 1; i < price.length; i++) {
         const { m, sd } = stats(price.slice(0, i + 1), w);
         mean.push({ x: ticks[i].t, y: m }); up.push({ x: ticks[i].t, y: m + 2 * sd }); lo.push({ x: ticks[i].t, y: m - 2 * sd });
@@ -409,13 +501,13 @@ async function main() {
       ds.push(line("Bande ±2σ (algo)", up, "transparent", { backgroundColor: css("--band"), fill: "+1", borderWidth: 0 }),
               line("_lo", lo, "transparent", { borderWidth: 0 }),
               line("Moyenne " + w, mean, css("--ref"), { borderDash: [4, 3] }));
-    } else {            // B : moyenne 10 (comme momentum() dans algorithm.py)
+    } else if (kind === "momentum") {   // moyenne n (comme momentum() dans algorithm.py)
       const ma = [];
-      for (let i = 9; i < price.length; i++) ma.push({ x: ticks[i].t, y: price.slice(i - 9, i + 1).reduce((a, b) => a + b, 0) / 10 });
-      ds.push(line("Moyenne 10", ma, css("--ref"), { borderDash: [4, 3] }));
-    }
+      for (let i = w - 1; i < price.length; i++) ma.push({ x: ticks[i].t, y: price.slice(i - w + 1, i + 1).reduce((a, b) => a + b, 0) / w });
+      ds.push(line("Moyenne " + w, ma, css("--ref"), { borderDash: [4, 3] }));
+    }   // cycle : son indicateur EST la prévision orange ci-dessous
     ds.push(line("Prix " + p, ticks.map(t => ({ x: t.t, y: t[p] })), css("--me")));
-    // prévision (n'est PAS utilisée par l'algo : suivi seulement)
+    // prévision : même modèle que la stratégie cycle (utilisée par l'algo seulement si le produit est en « cycle »)
     const f = fc[p] = forecast(ticks, p);
     ds.push(line("Zone probable", f.up, "transparent", { backgroundColor: css("--fcband"), fill: "+1", borderWidth: 0 }),
             line("_flo", f.lo, "transparent", { borderWidth: 0 }),
@@ -426,13 +518,19 @@ async function main() {
     const marker = (label, data, color, rot) => ({ label, data, type: "line", showLine: false, borderColor: color,
       backgroundColor: color, pointStyle: "triangle", pointRadius: 6, pointHoverRadius: 8, rotation: rot });
     ds.push(marker("Achat", mk(true), css("--good"), 0), marker("Vente", mk(false), css("--bad"), 180));
+    // aperçu d'une autre stratégie (rempli par le panneau « Choisir la stratégie ») : triangles creux
+    const ghost = (label, color, rot) => ({ ...marker(label, [], color, rot), backgroundColor: "transparent",
+      borderWidth: 2, pointRadius: 5, hidden: true });
+    ds.push(ghost("Aperçu achat", css("--good"), 0), ghost("Aperçu vente", css("--bad"), 180));
     const opt = baseOptions("prix " + p);
     opt.plugins.tooltip.callbacks = { ...dateCb, label: c => c.raw.u !== undefined
       ? `${c.dataset.label} : ${fmt(Math.abs(c.raw.u), 1)} unités à ${fmt(c.parsed.y, 3)}`
-      : `${c.dataset.label} : ${fmt(c.parsed.y, 3)}` };
-    opt.plugins.legend.labels.filter = it => !it.text.startsWith("_");
-    charts.push(new Chart(document.getElementById(canvasId), { type: "line", options: opt, data: { datasets: ds } }));
+      : `${c.dataset.label}${c.dataset.fill ? " (haut)" : ""} : ${fmt(c.parsed.y, 3)}` };
+    opt.plugins.legend.labels.filter = it => !it.text.startsWith("_") && !(it.text.startsWith("Aperçu") && it.hidden);
+    const ch = new Chart(document.getElementById(canvasId), { type: "line", options: opt, data: { datasets: ds } });
+    charts.push(ch); chartOf[p] = ch;
   }
+  const chartOf = {};
   priceChart("A", "sigA"); priceChart("B", "priceB"); priceChart("C", "sigC");
 
   // --- Filtres de période : boutons + zoom à la souris, même plage sur tous les graphiques ---
@@ -454,6 +552,55 @@ async function main() {
   let saved = "100";
   try { saved = localStorage.getItem("periode") || "100"; } catch (e) { /* défaut : 100 derniers ticks */ }
   setRange(...(PERIODS[saved] || PERIODS[100]), PERIODS[saved] ? saved : "100");
+
+  // --- Panneau « Choisir la stratégie » : aperçu simulé + lien vers le formulaire GitHub ---
+  const picked = { ...choice };
+  function renderApply() {
+    const btn = document.getElementById("applyBtn");
+    btn.href = WORKFLOW_URL;
+    const changed = ["A", "C"].some(k => picked[k] !== choice[k]);
+    document.getElementById("applyHint").textContent = changed
+      ? `Dans le formulaire : « Run workflow », choisir A = ${picked.A} et C = ${picked.C}, puis « Run workflow ». Le bot l'applique aussitôt.`
+      : "Aperçu identique aux stratégies actives : rien à changer.";
+  }
+  function showGhost(p, trades) {
+    const ch = chartOf[p], ds = ch.data.datasets;
+    const buy = ds.find(d => d.label === "Aperçu achat"), sell = ds.find(d => d.label === "Aperçu vente");
+    const pts = s => trades.filter(o => (o.u > 0) === s).map(o => ({ x: ticks[o.i].t, y: ticks[o.i][p], u: o.u }));
+    buy.data = pts(true); sell.data = pts(false);
+    buy.hidden = sell.hidden = trades.length === 0;
+    ch.update("none");
+  }
+  setTimeout(() => {   // calcul après l'affichage de la page (≈ 1 s pour les stratégies cycle)
+    const start = Math.max(0, ticks.length - 101), sims = {};
+    for (const p of P) {
+      const prices = ticks.map(t => t[p]);
+      sims[p] = { hold: simulate(prices, ["zscore", 1e9], start) };   // fenêtre impossible → signal 0 = garder
+      for (const [name, s] of Object.entries(OPTIONS[p])) sims[p][name] = simulate(prices, s, start);
+    }
+    const cell = (p, name) => {
+      const r = sims[p][name], gain = r.final - sims[p].hold.final;
+      return `<button class="opt${picked[p] === name ? " on" : ""}" data-p="${p}" data-s="${name}">${stratName(OPTIONS[p][name])}
+        ${choice[p] === name ? "(active)" : ""}<span class="sub">${gain >= 0 ? "+" : "−"}${fmt(Math.abs(gain))} vs garder ·
+        pire baisse ${fmt(r.dd, 1)} % · ${r.trades.length} ordres</span></button>`;
+    };
+    const draw = () => {
+      document.getElementById("stratTable").innerHTML =
+        `<tr><th>Produit</th><th>Stratégies (cliquer pour l'aperçu sur le graphique)</th><th>Garder (référence)</th></tr>` +
+        P.map(p => `<tr><td>${p}</td><td>${Object.keys(OPTIONS[p]).map(n => cell(p, n)).join("")}</td>
+          <td class="num">pire baisse ${fmt(sims[p].hold.dd, 1)} %</td></tr>`).join("");
+      renderApply();
+    };
+    draw();
+    document.getElementById("stratTable").onclick = e => {
+      const b = e.target.closest("button.opt");
+      if (!b) return;
+      const { p, s } = b.dataset;
+      picked[p] = s;
+      showGhost(p, s === choice[p] ? [] : sims[p][s].trades);   // active : ses vrais ordres sont déjà affichés
+      draw();
+    };
+  }, 50);
 
   // --- Apport de l'algo par produit : (mes unités − 1000) × variation du prix, tick par tick ---
   const contrib = { A: 0, B: 0, C: 0 };
@@ -486,10 +633,11 @@ async function main() {
     `<div class="tile"><div class="label">${l}</div><div class="val ${cls}">${v}</div><div class="hint">${h}</div></div>`).join("");
 
   // --- Contrôle de cohérence : z recalculé ici vs z enregistré par l'algo ---
-  if (+lastLog.tick === ticks[ticks.length - 1].t) {
+  const zChecked = Object.keys(zLast).filter(k => lastLog[`z_${k}`] !== "");
+  if (+lastLog.tick === ticks[ticks.length - 1].t && zChecked.length) {
     document.getElementById("check").textContent =
-      `Contrôle : z recalculé par la page au tick ${lastLog.tick} — A ${zLast.A.toFixed(2)} (algo : ${(+lastLog.z_A).toFixed(2)}), ` +
-      `C ${zLast.C.toFixed(2)} (algo : ${(+lastLog.z_C).toFixed(2)}).`;
+      `Contrôle : z recalculé par la page au tick ${lastLog.tick} — ` +
+      zChecked.map(k => `${k} ${zLast[k].toFixed(2)} (algo : ${(+lastLog[`z_${k}`]).toFixed(2)})`).join(", ") + ".";
   }
 
   // --- Journal : une ligne par tick du marché (données : replay, plus haut) ---
@@ -498,7 +646,14 @@ async function main() {
   const sgn = (x, d = 0) => { const r = Math.round(x * 10 ** d) / 10 ** d;
     return (r > 0 ? "+" : r < 0 ? "−" : "") + fmt(Math.abs(r), d); };
   // --- Détail d'une décision : refait le calcul de algorithm.py, étape par étape ---
-  const STRAT = { A: ["zscore", 48], B: ["momentum", 10], C: ["zscore", 20] };
+  // Stratégie utilisée POUR CETTE décision, lue dans la phrase de l'algo (elle a pu changer depuis)
+  function stratOfRow(row, k) {
+    const s = (row.reason || "").split(" | ").find(x => x.startsWith(k + " ")) || "";
+    if (s.includes(" cycle ")) return OPTIONS[k].cycle;
+    if (s.includes("(z=")) return OPTIONS[k].zscore;
+    if (/moyenne en (hausse|baisse)/.test(s)) return OPTIONS[k].momentum;
+    return active[k];
+  }
   const LAG = 5, RESERVE = 50, PRIORITY = ["A", "C", "B"];
   const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
   const pstdev = a => { const m = mean(a); return Math.sqrt(mean(a.map(x => (x - m) ** 2))); };
@@ -506,9 +661,9 @@ async function main() {
   function explain(row) {
     const d = +row.tick;
     const upTo = ticks.filter(t => t.t <= d);
-    const steps = {}, raw = {};
+    const steps = {}, raw = {}, used = {};
     for (const k of P) {
-      const [kind, w] = STRAT[k];
+      const strat = used[k] = stratOfRow(row, k), [kind, w] = strat;
       const s = upTo.map(t => t[k]), price = s[s.length - 1];
       const L = [[`Prix au tick ${d}`, f(price, 4)]];
       if (kind === "zscore") {
@@ -517,6 +672,14 @@ async function main() {
         L.push([`Moyenne des ${w} derniers prix`, f(m, 4)], [`Écart-type sur ${w} prix`, f(sd, 4)],
           ["z = (prix − moyenne) / écart-type", `${sgn(z, 2)} → ${z < 0 ? "prix sous la moyenne : bon marché" : "prix au-dessus de la moyenne : cher"}`],
           ["Signal brut = −z / 2, borné à [−1, +1]", `${sgn(raw[k], 3)} → voudrait ${raw[k] > 0 ? "acheter" : "vendre"} ${qty(100 * raw[k])} unités`]);
+      } else if (kind === "cycle") {
+        const [, h, log, win] = strat, c = cycleForecast(s, h, log, win);
+        raw[k] = Math.max(-1, Math.min(1, c.ratio));
+        L.push([`Modèle ajusté sur`, `${win ? `les ${win} derniers prix` : `les ${s.length} prix passés`}${log ? " (en log : baisse en %)" : ""}`],
+          ["Période du cycle trouvée", `${c.T} ticks`],
+          ["Prix selon le modèle maintenant", f(c.now, 4)], [`Prix prévu dans ${h} ticks`, f(c.later, 4)],
+          ["Écart-type de l'erreur du modèle", `${f(c.sd, 4)}${log ? " (en log)" : ""}`],
+          ["Signal brut = variation prévue / écart-type, borné", `${sgn(c.ratio, 2)} σ → ${sgn(raw[k], 3)} → ${raw[k] > 0 ? "hausse prévue : voudrait acheter" : "baisse prévue : voudrait vendre"} ${qty(100 * raw[k])} unités`]);
       } else {
         const maNow = mean(s.slice(-w)), maBefore = mean(s.slice(-w - LAG, -LAG));
         const above = price > maNow, rising = maNow > maBefore;
@@ -547,10 +710,9 @@ async function main() {
       steps[k].push(["Signal publié dans decision.json", `<b>${sgn(published, 3)}</b> → ${published > 0 ? "achat" : published < 0 ? "vente" : "aucun ordre"}${published ? ` de ${qty(100 * published)} unités` : ""}`
         + (Math.abs(Math.round(fin * 1000) / 1000 - published) > 0.0015 ? ` <span class="sub">(recalcul : ${sgn(fin, 3)})</span>` : "")]);
     }
-    const name = { zscore: "retour à la moyenne (z-score)", momentum: "suivi de tendance (momentum)" };
     return `<p class="sub">Décision calculée le ${row.run_time.replace("T", " ").slice(0, 16)} UTC avec les prix du tick ${d}
         et l'argent disponible à ce moment : ${f(+row.money, 2)}.</p><div class="calc">` +
-      P.map(k => `<div><h3>${k} : ${name[STRAT[k][0]]}, ${STRAT[k][1]} ticks</h3><table>` +
+      P.map(k => `<div><h3>${k} : ${LABEL[used[k][0]]} — ${stratName(used[k])}</h3><table>` +
         steps[k].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("") + `</table></div>`).join("") + `</div>`;
   }
 

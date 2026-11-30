@@ -1,0 +1,60 @@
+name: Changer de strategie
+
+# Lancé à la main (Actions → Changer de strategie → Run workflow), depuis le bouton du dashboard.
+# Écrit config/strategies.json, recalcule tout de suite la décision, publie. Chaque changement = 1 commit daté.
+"on":
+  workflow_dispatch:
+    inputs:
+      A:
+        description: "Stratégie du produit A"
+        type: choice
+        options: [zscore, cycle]
+        default: zscore
+      C:
+        description: "Stratégie du produit C"
+        type: choice
+        options: [zscore, cycle]
+        default: zscore
+
+permissions:
+  contents: write
+
+# Même file d'attente que le bot (auto_decide.yml) : jamais deux écritures en parallèle
+concurrency:
+  group: auto-decide
+  cancel-in-progress: false
+
+jobs:
+  set:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Écrire config/strategies.json (B inchangé)
+        env:
+          CHOICE_A: ${{ inputs.A }}
+          CHOICE_C: ${{ inputs.C }}
+        run: |
+          python - <<'EOF'
+          import json, os
+          from pathlib import Path
+          path = Path("config/strategies.json")
+          cfg = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"B": "cycle"}
+          cfg["A"], cfg["C"] = os.environ["CHOICE_A"], os.environ["CHOICE_C"]
+          path.parent.mkdir(exist_ok=True)
+          path.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+          print("Nouvelle configuration :", cfg)
+          EOF
+      - run: python scripts/algorithm.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add config/strategies.json decision.json data/history.csv
+          git commit -m "Strategie : A=${{ inputs.A }}, C=${{ inputs.C }} [manuel]" || echo "Nothing to commit"
+          git pull --rebase
+          git push

@@ -13,6 +13,8 @@ sans frais. Référence = « ne rien faire ».
 | 2026-11-26 | Signal B (révisé) | Momentum, fenêtre 10 : +1 si prix > moyenne 10 ET moyenne en hausse (vs 5 ticks avant), −1 si prix < moyenne ET moyenne en baisse, sinon 0 | Intuition visuelle (cycle ~100 ticks sur tendance) testée : +3 512 vs garder sur 384 ticks, pire baisse −8,9 % vs −17,8 %. **Robustesse** : plateau de 3 à 10 (+3 450 à +3 786), descente régulière ensuite (moyenne 50 : −5 285, retard). **Hors échantillon** : fenêtre choisie sur ticks 1-192 (10), jugée sur 193-384 : +1 681, pire baisse −8,5 % vs −17,8 %. Oracle (triche, 25 ticks d'avance) : +10 907 → le momentum 20 en capte ~15 % (biais du recul) |
 | 2026-11-26 | Signal C | Retour à la moyenne, z-score, fenêtre 20 | +5 542 vs rien faire (7 764 vs 2 223) ; pire baisse −24,7 % vs −58,4 % ; exploite le cycle rapide (~22 ticks) malgré la baisse |
 | 2026-11-30 | Prévision affichée (dashboard, suivi seulement, NON utilisée par l'algo) | Tendance + cycle (droite + sinusoïde, période cherchée de 10 à 160 ticks) ; C sur log(prix) et 150 derniers ticks ; horizon 50 ticks, zone ±2σ | Test hors échantillon (6 coupures, 50 ticks prédits) : erreur A 0,07 / B 0,20 / C 0,05 contre 0,79 / 1,09 / 0,33 pour « prix constant », meilleure 6/6 ; périodes retrouvées 48 / 96 / 24. Prix réels dans la zone : 96 % / 85 % / 62 % (zone de C trop étroite, signalé sur la page). Option « tendance seule » écartée (ignore les cycles) |
+| 2026-11-30 | Signal B (révisé 2) | **Cycle** : modèle tendance + cycle réajusté à chaque tick sur le passé seul ; signal = (prévision à 15 ticks − prévision maintenant) / écart-type du modèle, borné à [−1, +1] | Constat réel (ticks 388-397) : le momentum achète en retard, au sommet du cycle. Backtest walk-forward ticks 150-396 (produit seul) : +5 479 vs garder contre +1 873 (momentum) ; pire baisse −4,2 % contre −8,5 % ; plateau h = 3 à 20 (+5 034 à +5 511) ; hors échantillon (h choisi sur 150-273, jugé sur 273-396) : +2 171 contre +909. Portefeuille complet (argent partagé A→C→B) : +17 579 contre +10 578, pire baisse −3,9 % contre −8,8 %. Production identique au backtest (75 ticks comparés, écart max 1e-14) |
+| 2026-11-30 | Signaux A et C | Gardés en z-score ; **choix laissé ouvert** via le dashboard (aperçu simulé) + action GitHub « Changer de strategie » | Le cycle ferait mieux aussi (portefeuille : +21 035 tout en cycle), mais choix volontairement séparé : changer un produit à la fois et observer. Pas de jeton GitHub dans la page publique (n'importe qui pourrait piloter le trader) : l'application passe par un formulaire GitHub authentifié, chaque changement = 1 commit daté |
 
 Formule du signal : `z = (prix − moyenne_N) / écart-type_N`, `signal = −z / 2`, borné à [−1, +1].
 
@@ -43,5 +45,9 @@ journal qui gardait le premier calcul d'un tick au lieu du dernier ; tuile « d�
 1re réponse à l'écart journal/exécution = un ⚠️ et une phrase longue qui cassait la mise en page, au lieu de corriger le journal depuis la source (historique Git) ;
 journal du dashboard construit par run du bot au lieu de par tick du marché (tick 386 absent, ordres de 2 ticks cumulés en « vente 26 »).
 
-Limites connues : fenêtres choisies sur les mêmes données que le test (risque de surapprentissage),
+Infobulles des graphiques : points associés par position dans la liste au lieu du tick (mélangeait la prévision et le début de l'historique), corrigé 30/11.
+
+Limites connues : la forme du modèle cycle (tendance + sinusoïde, log pour C, fenêtre 150) a été choisie en regardant tout l'historique
+(fuite légère, même si chaque calcul est walk-forward) ; h = 15 fixé après avoir vu le plateau ;
+fenêtres choisies sur les mêmes données que le test (risque de surapprentissage),
 pas de frais de transaction, impact de nos ordres sur le prix supposé nul.
