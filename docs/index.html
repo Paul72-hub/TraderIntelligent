@@ -481,7 +481,8 @@ async function main() {
   const RULE = {
     zscore: s => `Z-score ${s[1]} : bande bleue = moyenne ± 2 écarts-types ; sous la moyenne → achat, au-dessus → vente (gradué).`,
     momentum: s => `Momentum ${s[1]} : prix au-dessus de la moyenne ET moyenne en hausse → achat ; en dessous ET en baisse → vente ; sinon rien.`,
-    cycle: s => `Cycle : modèle tendance + cycle réajusté à chaque tick sur le passé ; la prévision monte dans les ${s[1]} prochains ticks → achat, elle descend → vente (gradué).`,
+    cycle: s => `Cycle : modèle tendance + cycle réajusté à chaque tick sur le passé. Prix prévu dans ${s[1]} ticks plus haut qu'aujourd'hui → achat, plus bas → vente. ` +
+      `En pratique presque toujours l'ordre maximal (100 unités) : la variation prévue dépasse largement l'erreur du modèle ; l'algo change de sens environ ${Math.round(s[1] / 2)} ticks avant un sommet ou un creux prévu.`,
     hold: () => "Garder : aucun ordre, les unités restent telles quelles (comme « ne rien faire »).",
     sell: () => "Tout vendre : vente de 100 unités par tick (le maximum autorisé) jusqu'à zéro. Transforme les unités en argent ; ne rachète jamais.",
   };
@@ -549,7 +550,8 @@ async function main() {
     ["random_buyer", "rb", css("--s3"), {}],
     ["random_seller", "rs", css("--s4"), {}],
   ];
-  const dateCb = { title: items => `tick ${items[0].parsed.x} — ${(timeOf[items[0].parsed.x] || "").replace("T", " ").slice(0, 16)} UTC` };
+  const dateCb = { title: items => { const x = items[0].parsed.x;
+    return timeOf[x] ? `tick ${x} — ${timeOf[x].replace("T", " ").slice(0, 16)} UTC` : `tick ${x} — prévision`; } };
 
   const perfOpt = baseOptions("valeur totale");
   perfOpt.plugins.tooltip.callbacks = { ...dateCb, label: c => `${c.dataset.label} : ${fmt(c.parsed.y)}` };
@@ -699,7 +701,8 @@ async function main() {
       ["Prix actuel", fmt(now, 3), `tick ${lastTick.t}`],
       ["Unités détenues", fmt(held, 1), `${held >= 1000 ? "+" : "−"}${fmt(Math.abs(held - 1000), 1)} vs départ · ${fmt(held * now)} en valeur`],
       ["Apport de l'algo", `<span class="${contrib[p] >= 0 ? "up" : "down"}">${contrib[p] >= 0 ? "+" : "−"}${fmt(Math.abs(contrib[p]))}</span>`, `depuis le tick ${algoStart}`],
-      ["Prévision à 15 ticks", fmt(at15, 3), `${at15 >= now ? "+" : "−"}${fmt(Math.abs(100 * (at15 / now - 1)), 1)} % · cycle ${fc[p].T} ticks`],
+      [`Prix prévu au tick ${lastTick.t + 15}`, fmt(at15, 3),
+        `${at15 >= now ? "+" : "−"}${fmt(Math.abs(100 * (at15 / now - 1)), 1)} % vs prix actuel · cycle ${fc[p].T} ticks`],
     ];
     document.getElementById("facts" + p).innerHTML = facts.map(([l, v, h]) =>
       `<div class="fact"><div class="label">${l}</div><div class="v">${v}</div><div class="hint">${h}</div></div>`).join("");
