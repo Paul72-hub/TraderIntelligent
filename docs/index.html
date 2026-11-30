@@ -11,7 +11,7 @@
     --ink: #191919; --ink-2: #666666;
     --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
     --me: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
-    --ref: #666666; --band: rgba(37,125,224,0.12);
+    --ref: #666666; --band: rgba(37,125,224,0.12); --fcband: rgba(242,166,0,0.18);
     --good: #006c10; --bad: #dc3c3d;
   }
   @media (prefers-color-scheme: dark) {
@@ -21,7 +21,7 @@
       --ink: #efefef; --ink-2: #9c9c9c;
       --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
       --me: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
-      --ref: #9c9c9c; --band: rgba(51,140,237,0.18);
+      --ref: #9c9c9c; --band: rgba(51,140,237,0.18); --fcband: rgba(210,142,5,0.22);
       --good: #53c556; --bad: #eb6263;
     }
   }
@@ -31,7 +31,7 @@
     --ink: #efefef; --ink-2: #9c9c9c;
     --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
     --me: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
-    --ref: #9c9c9c; --band: rgba(51,140,237,0.18);
+    --ref: #9c9c9c; --band: rgba(51,140,237,0.18); --fcband: rgba(210,142,5,0.22);
     --good: #53c556; --bad: #eb6263;
   }
   * { box-sizing: border-box; }
@@ -66,6 +66,12 @@
   .calc td { white-space: normal; padding: 4px 6px; }
   .calc td:first-child { color: var(--ink-2); width: 45%; }
   #status { color: var(--ink-2); font-size: .85rem; }
+  .periods { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+             background: var(--page); padding: 8px 0; margin-bottom: 12px; font-size: .85rem; color: var(--ink-2); }
+  .periods button { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--border);
+                    border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  .periods button.on { border-color: var(--me); color: var(--me); }
+  .periods .hint { font-size: .8rem; }
   footer { color: var(--ink-2); font-size: .8rem; margin-top: 24px; }
 </style>
 </head>
@@ -77,6 +83,15 @@
      <span id="status">Chargement…</span></p>
 
   <div class="tiles" id="tiles"></div>
+
+  <div class="periods" id="periods">
+    <span>Période affichée sur tous les graphiques :</span>
+    <button data-p="all">Tout l'historique</button>
+    <button data-p="algo">Depuis mon algo</button>
+    <button data-p="100">100 derniers ticks</button>
+    <button data-p="50">50 derniers ticks</button>
+    <span class="hint">ou sélectionner une zone à la souris pour zoomer, double-clic pour revenir</span>
+  </div>
 
   <section class="card">
     <h2>Performance — ma valeur face aux baselines</h2>
@@ -128,20 +143,28 @@
   <div class="grid2">
     <section class="card">
       <h2>Signal A — prix et bandes (fenêtre 48)</h2>
-      <p class="sub">Sous la moyenne → achat ; au-dessus → vente. Sur une bande (±2σ) → ordre maximal (100 unités).</p>
+      <p class="sub">Sous la moyenne → achat ; au-dessus → vente. Sur une bande (±2σ) → ordre maximal (100 unités).
+         ▲ achat / ▼ vente exécutés. Pointillés orange = prévision.</p>
       <div class="chart"><canvas id="sigA"></canvas></div>
     </section>
     <section class="card">
       <h2>Signal B — prix et moyenne (momentum 10)</h2>
-      <p class="sub">Prix au-dessus de la moyenne ET moyenne en hausse → achat ; en dessous ET en baisse → vente ; sinon rien.</p>
+      <p class="sub">Prix au-dessus de la moyenne ET moyenne en hausse → achat ; en dessous ET en baisse → vente ; sinon rien.
+         ▲ achat / ▼ vente exécutés. Pointillés orange = prévision.</p>
       <div class="chart"><canvas id="priceB"></canvas></div>
     </section>
     <section class="card">
       <h2>Signal C — prix et bandes (fenêtre 20)</h2>
-      <p class="sub">Même règle ; la moyenne courte suit la baisse et isole le petit cycle.</p>
+      <p class="sub">Même règle ; la moyenne courte suit la baisse et isole le petit cycle.
+         ▲ achat / ▼ vente exécutés. Pointillés orange = prévision.</p>
       <div class="chart"><canvas id="sigC"></canvas></div>
     </section>
   </div>
+  <p class="sub" style="margin-top:12px"><b>Prévision</b> (pointillés orange, 50 ticks) : tendance + cycle ajustés sur l'historique,
+     zone orange = ±2 écarts-types d'erreur. <b>L'algo ne l'utilise pas</b> : elle sert seulement à suivre où le prix devrait aller.
+     Testée hors échantillon (ajustée sur le passé, comparée aux 50 ticks suivants, 6 essais) : erreur moyenne
+     A 0,07 · B 0,20 · C 0,05, contre 0,79 · 1,09 · 0,33 pour « le prix ne bouge plus » ; meilleure dans 6 essais sur 6.
+     Prix réels dans la zone : A 96 %, B 85 %, C 62 % (zone de C trop étroite : la lire avec prudence).</p>
   <p class="sub" id="check"></p>
 
   <section class="card">
@@ -157,6 +180,8 @@
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hammer.js/2.0.8/hammer.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-zoom/2.0.1/chartjs-plugin-zoom.min.js"></script>
 <script>
 const RAW = "https://raw.githubusercontent.com/Paul72-hub/TraderIntelligent/main";
 const ORGA = "https://raw.githubusercontent.com/exofri/ensim-trade-center/refs/heads/main";
@@ -231,9 +256,56 @@ function baseOptions(yTitle, ySuffix = "") {
     elements: { point: { radius: 0, hoverRadius: 4 }, line: { borderWidth: 2 } }
   };
 }
+// Zoom à la souris (glisser = zoom sur l'axe des ticks) ; la plage choisie est appliquée à TOUS les graphiques
+function zoomOptions(onRange) {
+  return { zoom: { drag: { enabled: true, backgroundColor: "rgba(51,140,237,0.15)" }, pinch: { enabled: true }, mode: "x",
+                   onZoomComplete: ({ chart }) => onRange(Math.round(chart.scales.x.min), Math.round(chart.scales.x.max)) } };
+}
 
 function line(label, data, color, extra = {}) {
   return { label, data, borderColor: color, backgroundColor: color, borderWidth: 2, pointRadius: 0, spanGaps: true, ...extra };
+}
+
+// --- Prévision « tendance + cycle » (testée hors échantillon dans exploration/test_prevision.py) ---
+// prix(t) = a + b·t + c·sin(2πt/T) + d·cos(2πt/T), moindres carrés ; T = période qui colle le mieux.
+// C : ajusté sur log(prix) et 150 derniers ticks (baisse en pourcentage, pas en ligne droite).
+const FORECAST = { A: { log: false, win: null }, B: { log: false, win: null }, C: { log: true, win: 150 } };
+const HORIZON = 50;
+function solve(M, v) {   // résout M·x = v (élimination de Gauss, 4×4)
+  const n = v.length, A = M.map((r, i) => [...r, v[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]];
+    for (let r = c + 1; r < n; r++) { const f = A[r][c] / A[c][c]; for (let k = c; k <= n; k++) A[r][k] -= f * A[c][k]; }
+  }
+  const x = Array(n).fill(0);
+  for (let r = n - 1; r >= 0; r--) { let s = A[r][n]; for (let k = r + 1; k < n; k++) s -= A[r][k] * x[k]; x[r] = s / A[r][r]; }
+  return x;
+}
+function fitCycle(ts, ys) {
+  let best = null;
+  for (let T = 10; T <= 160; T++) {
+    const w = 2 * Math.PI / T, X = ts.map(t => [1, t, Math.sin(w * t), Math.cos(w * t)]);
+    const M = [0, 1, 2, 3].map(i => [0, 1, 2, 3].map(j => X.reduce((s, r) => s + r[i] * r[j], 0)));
+    const v = [0, 1, 2, 3].map(i => X.reduce((s, r, k) => s + r[i] * ys[k], 0));
+    const c = solve(M, v);
+    const f = t => c[0] + c[1] * t + c[2] * Math.sin(w * t) + c[3] * Math.cos(w * t);
+    const sse = ts.reduce((s, t, k) => s + (f(t) - ys[k]) ** 2, 0);
+    if (!best || sse < best.sse) best = { sse, T, f, sd: Math.sqrt(sse / ts.length) };
+  }
+  return best;
+}
+function forecast(ticks, p) {
+  const { log, win } = FORECAST[p];
+  const src = win ? ticks.slice(-win) : ticks;
+  const tr = y => log ? Math.log(y) : y, back = y => log ? Math.exp(y) : y;
+  const m = fitCycle(src.map(t => t.t), src.map(t => tr(t[p])));
+  const last = ticks[ticks.length - 1].t, mid = [], up = [], lo = [];
+  for (let t = last; t <= last + HORIZON; t++) {
+    const y = m.f(t);
+    mid.push({ x: t, y: back(y) }); up.push({ x: t, y: back(y + 2 * m.sd) }); lo.push({ x: t, y: back(y - 2 * m.sd) });
+  }
+  return { T: m.T, mid, up, lo };
 }
 
 async function main() {
@@ -262,9 +334,9 @@ async function main() {
       if (!inForce) continue;
       const parts = P.map(k => ({ k, s: +inForce[`signal_${k}`], u: 100 * +inForce[`signal_${k}`] }))
         .filter(o => Math.abs(o.u) >= 0.05);
-      const moneyBefore = money;
+      const moneyBefore = money, held = { ...units };   // unités détenues PENDANT que le prix bougeait
       for (const o of parts) { units[o.k] += o.u; money -= o.u * t[o.k]; }
-      replay.push({ t, inForce, parts, money, moneyBefore,
+      replay.push({ t, inForce, parts, money, moneyBefore, held,
         value: money + P.reduce((s, k) => s + units[k] * t[k], 0) });
     }
   }
@@ -308,50 +380,88 @@ async function main() {
 
   const perfOpt = baseOptions("valeur totale");
   perfOpt.plugins.tooltip.callbacks = { ...dateCb, label: c => `${c.dataset.label} : ${fmt(c.parsed.y)}` };
-  new Chart(document.getElementById("perf"), { type: "line", options: perfOpt,
-    data: { datasets: series.map(([l, k, c, e]) => line(l, pts(k), c, e)) } });
+  const charts = [];   // tous les graphiques, pour les filtres de période et le zoom synchronisé
+  charts.push(new Chart(document.getElementById("perf"), { type: "line", options: perfOpt,
+    data: { datasets: series.map(([l, k, c, e]) => line(l, pts(k), c, e)) } }));
 
   const ddOpt = baseOptions("drawdown", " %");
   ddOpt.plugins.tooltip.callbacks = { ...dateCb, label: c => `${c.dataset.label} : ${fmt(c.parsed.y, 1)} %` };
   // Drawdown mesuré depuis le début de MON algo (1er tick du journal) : le « plus haut » repart de là
   const algoStart = hist.length ? +hist[0].tick : rows[0].t;
   const ddRows = rows.filter(r => r.t >= algoStart);
-  new Chart(document.getElementById("dd"), { type: "line", options: ddOpt,
+  charts.push(new Chart(document.getElementById("dd"), { type: "line", options: ddOpt,
     data: { datasets: series.map(([l, k, c, e]) => {
       const dd = drawdown(ddRows.map(r => r[k]));
       return line(l, ddRows.map((r, i) => ({ x: r.t, y: dd[i] })), c, e);
-    }) } });
+    }) } }));
 
-  // --- Signal A et C : prix, moyenne, bandes ±2σ (recalculés comme dans algorithm.py) ---
-  const zLast = {};
-  for (const p of ["A", "C"]) {
-    const w = WINDOWS[p], price = ticks.map(t => t[p]);
-    const mean = [], up = [], lo = [];
-    for (let i = w - 1; i < price.length; i++) {
-      const { m, sd } = stats(price.slice(0, i + 1), w);
-      mean.push({ x: ticks[i].t, y: m }); up.push({ x: ticks[i].t, y: m + 2 * sd }); lo.push({ x: ticks[i].t, y: m - 2 * sd });
-      if (i === price.length - 1) zLast[p] = (price[i] - m) / sd;
+  // --- Graphiques de prix : indicateur de l'algo + prévision + achats/ventes exécutés ---
+  const zLast = {}, fc = {};
+  function priceChart(p, canvasId) {
+    const price = ticks.map(t => t[p]), ds = [];
+    if (WINDOWS[p]) {   // A, C : moyenne et bande ±2σ (recalculées comme zscore() dans algorithm.py)
+      const w = WINDOWS[p], mean = [], up = [], lo = [];
+      for (let i = w - 1; i < price.length; i++) {
+        const { m, sd } = stats(price.slice(0, i + 1), w);
+        mean.push({ x: ticks[i].t, y: m }); up.push({ x: ticks[i].t, y: m + 2 * sd }); lo.push({ x: ticks[i].t, y: m - 2 * sd });
+        if (i === price.length - 1) zLast[p] = (price[i] - m) / sd;
+      }
+      ds.push(line("Bande ±2σ (algo)", up, "transparent", { backgroundColor: css("--band"), fill: "+1", borderWidth: 0 }),
+              line("_lo", lo, "transparent", { borderWidth: 0 }),
+              line("Moyenne " + w, mean, css("--ref"), { borderDash: [4, 3] }));
+    } else {            // B : moyenne 10 (comme momentum() dans algorithm.py)
+      const ma = [];
+      for (let i = 9; i < price.length; i++) ma.push({ x: ticks[i].t, y: price.slice(i - 9, i + 1).reduce((a, b) => a + b, 0) / 10 });
+      ds.push(line("Moyenne 10", ma, css("--ref"), { borderDash: [4, 3] }));
     }
+    ds.push(line("Prix " + p, ticks.map(t => ({ x: t.t, y: t[p] })), css("--me")));
+    // prévision (n'est PAS utilisée par l'algo : suivi seulement)
+    const f = fc[p] = forecast(ticks, p);
+    ds.push(line("Zone probable", f.up, "transparent", { backgroundColor: css("--fcband"), fill: "+1", borderWidth: 0 }),
+            line("_flo", f.lo, "transparent", { borderWidth: 0 }),
+            line(`Prévision (cycle ${f.T} ticks)`, f.mid, css("--s4"), { borderDash: [6, 4] }));
+    // achats / ventes réellement exécutés (portefeuille reconstitué)
+    const mk = (buy) => replay.flatMap(r => r.parts.filter(o => o.k === p && (o.u > 0) === buy)
+      .map(o => ({ x: r.t.t, y: r.t[p], u: o.u })));
+    const marker = (label, data, color, rot) => ({ label, data, type: "line", showLine: false, borderColor: color,
+      backgroundColor: color, pointStyle: "triangle", pointRadius: 6, pointHoverRadius: 8, rotation: rot });
+    ds.push(marker("Achat", mk(true), css("--good"), 0), marker("Vente", mk(false), css("--bad"), 180));
     const opt = baseOptions("prix " + p);
-    opt.plugins.tooltip.callbacks = { ...dateCb, label: c => `${c.dataset.label} : ${fmt(c.parsed.y, 3)}` };
-    opt.plugins.legend.labels.filter = it => it.text !== "_lo";
-    new Chart(document.getElementById("sig" + p), { type: "line", options: opt, data: { datasets: [
-      line("Bande ±2σ", up, "transparent", { backgroundColor: css("--band"), fill: "+1", borderWidth: 0 }),
-      line("_lo", lo, "transparent", { borderWidth: 0 }),
-      line("Moyenne " + w, mean, css("--ref"), { borderDash: [4, 3] }),
-      line("Prix " + p, ticks.map(t => ({ x: t.t, y: t[p] })), css("--me")),
-    ] } });
+    opt.plugins.tooltip.callbacks = { ...dateCb, label: c => c.raw.u !== undefined
+      ? `${c.dataset.label} : ${fmt(Math.abs(c.raw.u), 1)} unités à ${fmt(c.parsed.y, 3)}`
+      : `${c.dataset.label} : ${fmt(c.parsed.y, 3)}` };
+    opt.plugins.legend.labels.filter = it => !it.text.startsWith("_");
+    charts.push(new Chart(document.getElementById(canvasId), { type: "line", options: opt, data: { datasets: ds } }));
   }
+  priceChart("A", "sigA"); priceChart("B", "priceB"); priceChart("C", "sigC");
 
-  // --- B : prix + moyenne 10 (même calcul que momentum() dans algorithm.py) ---
-  const pB = ticks.map(t => t.B), maB = [];
-  for (let i = 9; i < pB.length; i++) maB.push({ x: ticks[i].t, y: pB.slice(i - 9, i + 1).reduce((a, b) => a + b, 0) / 10 });
-  const optB = baseOptions("prix B");
-  optB.plugins.tooltip.callbacks = { ...dateCb, label: c => `${c.dataset.label} : ${fmt(c.parsed.y, 3)}` };
-  new Chart(document.getElementById("priceB"), { type: "line", options: optB, data: { datasets: [
-    line("Moyenne 10", maB, css("--ref"), { borderDash: [4, 3] }),
-    line("Prix B", ticks.map(t => ({ x: t.t, y: t.B })), css("--me")),
-  ] } });
+  // --- Filtres de période : boutons + zoom à la souris, même plage sur tous les graphiques ---
+  try { if (window.ChartZoom) Chart.register(window.ChartZoom); } catch (e) { /* zoom indisponible : boutons seuls */ }
+  const lastT = lastTick.t;
+  const PERIODS = { all: [undefined, undefined], algo: [algoStart - 1, undefined],
+                    100: [lastT - 100, undefined], 50: [lastT - 50, undefined] };
+  function setRange(min, max, key) {
+    for (const ch of charts) { ch.options.scales.x.min = min; ch.options.scales.x.max = max; ch.update("none"); }
+    document.querySelectorAll("#periods button").forEach(b => b.classList.toggle("on", b.dataset.p === key));
+    if (key) try { localStorage.setItem("periode", key); } catch (e) { /* stockage indisponible */ }
+  }
+  for (const ch of charts) {
+    ch.options.plugins.zoom = zoomOptions((min, max) => setRange(min, max, null));
+    ch.canvas.ondblclick = () => { charts.forEach(c => c.resetZoom && c.resetZoom("none")); setRange(...PERIODS.all, "all"); };
+  }
+  document.querySelectorAll("#periods button").forEach(b => b.onclick = () => {
+    charts.forEach(c => c.resetZoom && c.resetZoom("none")); setRange(...PERIODS[b.dataset.p], b.dataset.p); });
+  let saved = "100";
+  try { saved = localStorage.getItem("periode") || "100"; } catch (e) { /* défaut : 100 derniers ticks */ }
+  setRange(...(PERIODS[saved] || PERIODS[100]), PERIODS[saved] ? saved : "100");
+
+  // --- Apport de l'algo par produit : (mes unités − 1000) × variation du prix, tick par tick ---
+  const contrib = { A: 0, B: 0, C: 0 };
+  let prevPx = hist.length ? priceOf[+hist[0].tick] : null;
+  for (const r of replay) {
+    for (const k of P) contrib[k] += (r.held[k] - START[k]) * (r.t[k] - prevPx[k]);
+    prevPx = r.t;
+  }
 
   // --- Tuiles ---
   const last = rows[rows.length - 1], first = rows[0];
@@ -364,6 +474,11 @@ async function main() {
     ["Écart vs ne rien faire", (gap >= 0 ? "+" : "") + fmt(gap), "ce que l'algo a apporté", gap > 0 ? "up" : gap < 0 ? "down" : ""],
     ["Rang vs 3 baselines", rank + " / 4", rank === 1 ? "devant les trois" : "", ""],
     ["Pire baisse depuis le tick " + algoStart, fmt(Math.min(...myDD), 1) + " %", `ne rien faire : ${fmt(Math.min(...holdDD), 1)} %`, ""],
+    ["Apport de l'algo par produit", P.map(k => `${k} ${contrib[k] >= 0 ? "+" : "−"}${fmt(Math.abs(contrib[k]))}`).join(" · "),
+      `depuis le tick ${algoStart} : (mes unités − 1 000) × variation du prix`, ""],
+    ["Argent disponible", fmt(live.me.money, 1),
+      `dont ${fmt(Math.max(0, live.me.money - 50), 1)} utilisables (réserve 50) · investi en unités : ${fmt(liveRow.me - live.me.money)} `
+      + `(${fmt(100 * (1 - live.me.money / liveRow.me), 1)} %)`, ""],
     ["Décision en cours", `A ${decision.A.toFixed(2)} · B ${decision.B.toFixed(2)} · C ${decision.C.toFixed(2)}`,
       `×100 unités ; + achat, − vente — calculée ${decision.updated_at.replace("T", " ").slice(0, 16)} UTC`, ""],
   ];
