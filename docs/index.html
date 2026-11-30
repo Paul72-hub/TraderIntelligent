@@ -110,7 +110,7 @@
   .phead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 10px; }
   .opts { display: flex; flex-wrap: wrap; gap: 8px; }
   .opt { font: inherit; text-align: left; color: var(--ink); background: var(--surface-2); border: 1px solid var(--border);
-         border-radius: 10px; padding: 8px 12px; cursor: pointer; min-width: 200px; }
+         border-radius: 10px; padding: 8px 12px; cursor: pointer; flex: 1 1 170px; }
   .opt.on { border-color: var(--me); background: var(--me-soft); }
   .opt .t { font-weight: 600; font-size: .88rem; }
   .opt .s { color: var(--ink-2); font-size: .78rem; display: block; }
@@ -218,8 +218,8 @@
          achats sans tenir compte de l'argent disponible, partagé entre les produits).
          Triangles creux dans l'historique = ordres qu'aurait passés une autre stratégie (simulation sur les 100 derniers ticks).</p>
       <p>Les chiffres sous chaque stratégie : produit simulé seul (1 000 d'argent, 1 000 unités) sur les 100 derniers ticks, décision
-         prise avec le passé seul, exécution au tick suivant — même moteur que les backtests. Le bouton applique le choix de A et C
-         via un formulaire GitHub (ton compte) ; B est décidé (cycle).</p>
+         prise avec le passé seul, exécution au tick suivant — même moteur que les backtests. Le bouton ouvre le formulaire GitHub
+         (ton compte) qui applique le choix des trois produits. « Garder » = ne rien faire ; « tout vendre » = encaissement manuel.</p>
       <p>Fiabilité de la prévision (testée hors échantillon, 6 essais, 50 ticks) : erreur A 0,07 · B 0,20 · C 0,05 contre
          0,79 · 1,09 · 0,33 pour « le prix ne bouge plus » ; prix réels dans la zone : A 96 %, B 85 %, C 62 % (zone de C trop étroite).</p>
       <p id="check"></p></details>
@@ -284,15 +284,18 @@ const MARKET_URL = ORGA + "/docs/data/market.json";
 const LIVE_TRADERS = { me: "paul_transon", rt: "random_trader", rb: "random_buyer", rs: "random_seller" };
 const REFRESH_MIN = 5;
 // Stratégies possibles : mêmes réglages que OPTIONS dans scripts/algorithm.py
+const COMMON = { hold: ["hold"], sell: ["sell"] };
 const OPTIONS = {
-  A: { zscore: ["zscore", 48], cycle: ["cycle", 15, false, null] },
-  B: { momentum: ["momentum", 10], cycle: ["cycle", 15, false, null] },
-  C: { zscore: ["zscore", 20], cycle: ["cycle", 15, true, 150] },
+  A: { zscore: ["zscore", 48], momentum: ["momentum", 10], cycle: ["cycle", 15, false, null], ...COMMON },
+  B: { zscore: ["zscore", 20], momentum: ["momentum", 10], cycle: ["cycle", 15, false, null], ...COMMON },
+  C: { zscore: ["zscore", 20], momentum: ["momentum", 10], cycle: ["cycle", 15, true, 150], ...COMMON },
 };
 const DEFAULT_CHOICE = { A: "zscore", B: "cycle", C: "zscore" };
 const LABEL = { zscore: "retour à la moyenne (z-score)", momentum: "suivi de tendance (momentum)",
-                cycle: "anticipation du cycle (tendance + cycle)" };
-const stratName = s => s[0] === "cycle" ? `cycle, prévision à ${s[1]} ticks` : `${s[0] === "zscore" ? "z-score" : "momentum"} ${s[1]}`;
+                cycle: "anticipation du cycle (tendance + cycle)", hold: "garder (ne rien faire)",
+                sell: "encaissement (tout vendre)" };
+const stratName = s => ({ cycle: `cycle, prévision à ${s[1]} ticks`, zscore: `z-score ${s[1]}`, momentum: `momentum ${s[1]}`,
+                          hold: "garder", sell: "tout vendre" })[s[0]];
 const WORKFLOW_URL = "https://github.com/Paul72-hub/TraderIntelligent/actions/workflows/set_strategy.yml";
 const START = { money: 1000, A: 1000, B: 1000, C: 1000 };
 
@@ -424,6 +427,8 @@ function cycleForecast(prices, h, log, win) {
 // Signal brut d'une stratégie (même code que compute_signal() dans algorithm.py)
 function signalOf(prices, s) {
   const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+  if (s[0] === "hold") return 0;
+  if (s[0] === "sell") return -1;   // limité aux unités détenues par le moteur
   if (s[0] === "zscore") {
     if (prices.length < s[1]) return 0;
     const r = prices.slice(-s[1]), m = avg(r), sd = Math.sqrt(avg(r.map(x => (x - m) ** 2)));
@@ -477,6 +482,8 @@ async function main() {
     zscore: s => `Z-score ${s[1]} : bande bleue = moyenne ± 2 écarts-types ; sous la moyenne → achat, au-dessus → vente (gradué).`,
     momentum: s => `Momentum ${s[1]} : prix au-dessus de la moyenne ET moyenne en hausse → achat ; en dessous ET en baisse → vente ; sinon rien.`,
     cycle: s => `Cycle : modèle tendance + cycle réajusté à chaque tick sur le passé ; la prévision monte dans les ${s[1]} prochains ticks → achat, elle descend → vente (gradué).`,
+    hold: () => "Garder : aucun ordre, les unités restent telles quelles (comme « ne rien faire »).",
+    sell: () => "Tout vendre : vente de 100 unités par tick (le maximum autorisé) jusqu'à zéro. Transforme les unités en argent ; ne rachète jamais.",
   };
   for (const k of Object.keys(OPTIONS)) {
     document.getElementById("title" + k).textContent = `Produit ${k} — prix, ${stratName(active[k])}`;
@@ -638,9 +645,9 @@ async function main() {
   const qtyTxt = u => fmt(Math.abs(u), Math.abs(u) >= 10 || Number.isInteger(Math.round(u * 10) / 10) ? 0 : 1);
   function renderApply() {
     document.getElementById("applyBtn").href = WORKFLOW_URL;
-    const changed = ["A", "C"].some(k => picked[k] !== choice[k]);
+    const changed = P.some(k => picked[k] !== choice[k]);
     document.getElementById("applyHint").textContent = changed
-      ? `Dans le formulaire GitHub : choisir A = ${picked.A} et C = ${picked.C}, puis « Run workflow ». Le bot l'applique aussitôt.`
+      ? `Dans le formulaire GitHub : choisir A = ${picked.A}, B = ${picked.B}, C = ${picked.C}, puis « Run workflow ». Le bot l'applique aussitôt.`
       : "Stratégies sélectionnées = stratégies actives : rien à appliquer.";
   }
   // Ordres qu'enverrait la stratégie s si le prix suivait exactement la prévision :
@@ -790,6 +797,8 @@ async function main() {
   // Stratégie utilisée POUR CETTE décision, lue dans la phrase de l'algo (elle a pu changer depuis)
   function stratOfRow(row, k) {
     const s = (row.reason || "").split(" | ").find(x => x.startsWith(k + " ")) || "";
+    if (s.includes(" garder ")) return OPTIONS[k].hold;
+    if (s.includes(" encaissement")) return OPTIONS[k].sell;
     if (s.includes(" cycle ")) return OPTIONS[k].cycle;
     if (s.includes("(z=")) return OPTIONS[k].zscore;
     if (/moyenne en (hausse|baisse)/.test(s)) return OPTIONS[k].momentum;
@@ -807,7 +816,11 @@ async function main() {
       const strat = used[k] = stratOfRow(row, k), [kind, w] = strat;
       const s = upTo.map(t => t[k]), price = s[s.length - 1];
       const L = [[`Prix au tick ${d}`, f(price, 4)]];
-      if (kind === "zscore") {
+      if (kind === "hold") {
+        raw[k] = 0; L.push(["Stratégie « garder »", "aucun ordre, quel que soit le prix"]);
+      } else if (kind === "sell") {
+        raw[k] = -1; L.push(["Stratégie « tout vendre »", "signal −1 → vendre 100 unités (le maximum), dans la limite des unités détenues"]);
+      } else if (kind === "zscore") {
         const recent = s.slice(-w), m = mean(recent), sd = pstdev(recent), z = (price - m) / sd;
         raw[k] = Math.max(-1, Math.min(1, -z / 2));
         L.push([`Moyenne des ${w} derniers prix`, f(m, 4)], [`Écart-type sur ${w} prix`, f(sd, 4)],

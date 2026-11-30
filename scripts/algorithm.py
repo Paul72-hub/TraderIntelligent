@@ -18,10 +18,13 @@ MIN_MONEY_RESERVE = 50 # never let a buy signal spend below this much money
 #   ("momentum", n)            : suivi de tendance, moyenne sur n ticks + sa pente
 #   ("cycle", h, log, fenêtre) : modèle tendance + cycle ajusté sur le passé, signal = variation
 #                                prévue à h ticks / écart-type du modèle (log : ajusté sur log(prix))
+#   ("hold",)                  : garder, aucun ordre (= « ne rien faire »)
+#   ("sell",)                  : tout vendre, 100 unités par tick (le maximum) jusqu'à zéro — encaissement manuel
+COMMON = {"hold": ("hold",), "sell": ("sell",)}
 OPTIONS = {
-    "A": {"zscore": ("zscore", 48), "cycle": ("cycle", 15, False, None)},
-    "B": {"momentum": ("momentum", 10), "cycle": ("cycle", 15, False, None)},
-    "C": {"zscore": ("zscore", 20), "cycle": ("cycle", 15, True, 150)},
+    "A": {"zscore": ("zscore", 48), "momentum": ("momentum", 10), "cycle": ("cycle", 15, False, None), **COMMON},
+    "B": {"zscore": ("zscore", 20), "momentum": ("momentum", 10), "cycle": ("cycle", 15, False, None), **COMMON},
+    "C": {"zscore": ("zscore", 20), "momentum": ("momentum", 10), "cycle": ("cycle", 15, True, 150), **COMMON},
 }
 DEFAULT_CHOICE = {"A": "zscore", "B": "cycle", "C": "zscore"}
 CONFIG_FILE = Path("config/strategies.json")   # choix modifiable via l'action GitHub « Changer de stratégie »
@@ -33,7 +36,7 @@ def load_strategies():
     Un nom inconnu est ignoré (on garde le défaut) plutôt que de faire planter le bot."""
     choice = dict(DEFAULT_CHOICE)
     if CONFIG_FILE.exists():
-        with open(CONFIG_FILE, encoding="utf-8") as f:
+        with open(CONFIG_FILE, encoding="utf-8-sig") as f:   # -sig : tolère un BOM (fichier édité sous Windows)
             for p, name in json.load(f).items():
                 if p in OPTIONS and name in OPTIONS[p]:
                     choice[p] = name
@@ -124,10 +127,14 @@ def cycle_forecast(prices, h, log, window):
 def compute_signal(prices, strategy):
     """
     prices   : historique d'UN produit (du plus ancien au plus récent)
-    strategy : ("zscore", n), ("momentum", n) ou ("cycle", h, log, fenêtre)
+    strategy : ("zscore", n), ("momentum", n), ("cycle", h, log, fenêtre), ("hold",) ou ("sell",)
     Renvoie un float dans [-1, 1] : positif = achat, négatif = vente, 0 = rien.
     """
-    kind, window = strategy[:2]
+    kind, window = strategy[0], (strategy[1] if len(strategy) > 1 else None)
+    if kind == "hold":
+        return 0.0
+    if kind == "sell":
+        return -1.0                           # vente maximale ; limitée aux unités détenues dans main()
     if kind == "zscore":                      # retour à la moyenne
         z = zscore(prices, window)
         if z is None:
@@ -179,7 +186,7 @@ def allocate(raw, money, prices_now):
 # --- Journal ------------------------------------------------------------------
 def make_reason(p, prices, raw, final):
     """Phrase d'une ligne pour le journal de décisions."""
-    kind, window = STRATEGIES[p][:2]
+    kind, window = STRATEGIES[p][0], (STRATEGIES[p][1] if len(STRATEGIES[p]) > 1 else None)
     units = f"{abs(100 * final):.1f}".removesuffix(".0")   # 1.4 reste 1.4 (avant : arrondi à 1)
     if final > 0:
         # comparé au brut ARRONDI : 0.15 vs 0.1501 n'est pas une réduction (bug 27/11)
@@ -188,6 +195,10 @@ def make_reason(p, prices, raw, final):
         action = f"vente {units}"
     else:
         action = "rien (pas d'argent)" if raw > 0 else "rien"
+    if kind == "hold":
+        return f"{p} garder (ne rien faire) → rien"
+    if kind == "sell":
+        return f"{p} encaissement : tout vendre, 100 max par tick → {action if final < 0 else 'rien (plus d unités)'}"
     if kind == "zscore":
         z = zscore(prices, window)
         if z is None:
@@ -241,6 +252,10 @@ def main():
     prices_now = {p: series[p][-1] for p in products}
     raw = {p: compute_signal(series[p], STRATEGIES[p]) for p in products}
     final = allocate(raw, holdings["money"], prices_now)
+    # Sécurité : jamais de vente au-delà des unités détenues (pas de vente à découvert ;
+    # comportement du marché inconnu dans ce cas, donc on ne lui demande jamais)
+    for p in products:
+        final[p] = max(final[p], -math.floor(holdings["products"][p] * 10) / 1000)
 
     decision = {p: round(final[p], 3) for p in products}
     decision["updated_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
@@ -254,8 +269,7 @@ def main():
     for p in products:
         row[f"price_{p}"] = last[p]
     for p in products:
-        kind, window = STRATEGIES[p][:2]
-        z = zscore(series[p], window) if kind == "zscore" else None
+        z = zscore(series[p], STRATEGIES[p][1]) if STRATEGIES[p][0] == "zscore" else None
         row[f"z_{p}"] = "" if z is None else round(z, 3)   # vide si la stratégie n'est pas le z-score
         row[f"signal_{p}"] = decision[p]
     row["money"] = round(holdings["money"], 2)
