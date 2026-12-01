@@ -137,6 +137,37 @@
   .calc td:first-child { color: var(--ink-2); width: 45%; }
   .o-buy { color: var(--good); font-weight: 600; } .o-sell { color: var(--bad); font-weight: 600; }
   footer { color: var(--ink-3); font-size: .78rem; margin-top: 28px; }
+
+  /* Étiquettes d'ordres (journal) */
+  .badge { display: inline-block; border-radius: 6px; padding: 1px 8px; font-size: .8rem; font-weight: 600;
+           background: var(--surface-2); color: var(--ink-2); margin: 1px 0; }
+  .badge.buy { background: var(--good-soft); color: var(--good); }
+  .badge.sell { background: var(--bad-soft); color: var(--bad); }
+
+  /* Mini-courbe du bandeau */
+  .spark { position: relative; height: 54px; margin-top: 10px; }
+
+  /* Frise « Comment je l'ai conçu » */
+  .timeline { position: relative; padding-left: 34px; margin-top: 8px; }
+  .timeline::before { content: ""; position: absolute; left: 11px; top: 6px; bottom: 6px; width: 2px; background: var(--grid); }
+  .step { position: relative; margin-bottom: 22px; }
+  .step:last-child { margin-bottom: 0; }
+  .step .n { position: absolute; left: -34px; top: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--me);
+             color: #fff; font-size: .75rem; font-weight: 700; display: grid; place-items: center; box-shadow: 0 0 0 4px var(--surface); }
+  .step.real .n { background: var(--s4); }
+  .step h3 { font-size: .95rem; margin: 0 0 2px; }
+  .step .why { color: var(--ink-2); font-size: .86rem; margin: 0 0 8px; max-width: 760px; }
+  .step .kind { font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); margin-left: 6px; }
+  .step.real .kind { color: var(--s4); }
+  .bars { display: grid; grid-template-columns: minmax(120px, max-content) minmax(120px, 420px) max-content; gap: 5px 12px;
+          align-items: center; font-size: .82rem; }
+  .bars .nm { color: var(--ink-2); } .bars .nm.pick { color: var(--ink); font-weight: 600; }
+  .track { height: 12px; background: var(--surface-2); border-radius: 6px; position: relative; overflow: hidden; }
+  .fill { position: absolute; top: 0; bottom: 0; border-radius: 6px; background: var(--axis); }
+  .fill.pick { background: var(--me); } .fill.neg { background: var(--bad); } .fill.cheat { background: repeating-linear-gradient(45deg, var(--axis) 0 4px, transparent 4px 8px); }
+  .bars .v { font-variant-numeric: tabular-nums; color: var(--ink-2); } .bars .v.pick { color: var(--ink); font-weight: 600; }
+  .zero { position: absolute; top: -2px; bottom: -2px; width: 1px; background: var(--ink-3); }
+  @media (max-width: 600px) { .bars { grid-template-columns: 1fr max-content; } .bars .track { grid-column: 1 / -1; order: 3; } }
 </style>
 </head>
 <body>
@@ -155,8 +186,8 @@
   <nav class="tabs" id="tabs">
     <button data-tab="overview" class="on">Vue d'ensemble</button>
     <button data-tab="products">Produits et prévisions</button>
-    <button data-tab="journal">Journal des ordres</button>
-    <button data-tab="choices">Mes choix</button>
+    <button data-tab="journal">Ce que l'algo a fait</button>
+    <button data-tab="choices">Comment je l'ai conçu</button>
   </nav>
 
   <div class="bar" id="periods">
@@ -227,44 +258,34 @@
 
   <div class="tab" id="tab-journal" hidden>
     <section class="card">
-      <h2>Journal des ordres</h2>
-      <p class="sub">Une ligne par tick du marché, plus récent en haut. Cliquer sur une ligne pour voir le calcul complet.</p>
+      <h2>Ce que l'algo a fait, tick par tick</h2>
+      <p class="sub">Les ordres que <b>le robot</b> a réellement passés, automatiquement, à chaque tick du marché (plus récent en haut).
+         Chaque ligne = un tick : ordres exécutés, raison donnée par l'algo, résultat. Cliquer sur une ligne pour voir le calcul complet.
+         Les règles appliquées ici viennent de l'onglet « Comment je l'ai conçu ».</p>
       <div class="tablewrap"><table id="log"></table></div>
     </section>
   </div>
 
   <div class="tab" id="tab-choices" hidden>
     <section class="card">
-      <h2>Mes choix de conception</h2>
-      <p class="sub">Chaque choix départagé par backtest sur l'historique du marché : décision avec les seuls prix passés, ordre exécuté
-         au tick suivant, 100 unités max par tick, pas de vente à découvert, réserve de 50, sans frais. Référence = « ne rien faire ».</p>
+      <h2>Comment j'ai conçu l'algo</h2>
+      <p class="sub">Les décisions que <b>j'ai prises</b>, dans l'ordre, et le test qui a départagé chacune. Barres = gain par rapport à
+         « ne rien faire » en backtest (décision avec les seuls prix passés, ordre exécuté au tick suivant, 100 unités max par tick,
+         réserve de 50, sans frais). En bleu : l'option choisie. Pastille orange : étape déclenchée par un constat en réel.</p>
+      <div class="timeline" id="timeline"></div>
+    </section>
+    <section class="card">
+      <h2>Autres choix</h2>
       <div class="tablewrap"><table>
-        <tr><th>Décision</th><th>Options testées</th><th>Choix</th><th>Chiffres mesurés</th></tr>
-        <tr><td>Objectif</td><td>Gain maximal / risque minimal</td><td>Gain maximal</td>
-            <td>Le risque reste mesuré et affiché (pire baisse), pour vérifier que le gain ne vient pas d'un pari dangereux</td></tr>
-        <tr><td>Produit A<br><span class="sub">cycle régulier ~48 ticks</span></td>
-            <td>Garder ; z-score fenêtres 20 et 48 ; cycle</td><td>Z-score 48 (cycle possible via le dashboard)</td>
-            <td>Z-score 48 : +8 415 vs ne rien faire, pire baisse −21,3 % contre −24,3 %. Cycle (walk-forward 150-396) : +9 426 contre +5 817</td></tr>
-        <tr><td>Produit B<br><span class="sub">hausse par vagues ~96 ticks</span></td>
-            <td>Z-score ; garder ; momentum 3 à 50 ; oracle (plafond) ; cycle</td>
-            <td>Momentum 10, puis <b>cycle</b> (prévision à 15 ticks) depuis le 30/11</td>
-            <td>Momentum achetait en retard au sommet (constaté ticks 388-397). Cycle : +5 479 contre +1 873, pire baisse −4,2 % contre −8,5 % ;
-                plateau h = 3 à 20 ; hors échantillon +2 171 contre +909 ; portefeuille complet +17 579 contre +10 578</td></tr>
-        <tr><td>Produit C<br><span class="sub">baisse + cycle rapide ~24 ticks</span></td>
-            <td>Garder ; z-score 20 ; cycle</td><td>Z-score 20 (cycle possible via le dashboard)</td>
-            <td>Z-score 20 : +5 542 vs ne rien faire, pire baisse −24,7 % contre −58,4 %. Cycle (walk-forward) : +6 201 contre +2 999</td></tr>
-        <tr><td>Partage de l'argent</td>
-            <td>Chacun pour soi ; parts égales ; proportionnel ; priorité A → C → B</td><td>Priorité A → C → B</td>
-            <td>+17 035 contre +16 587 et +16 254. « Chacun pour soi » (+17 479) suppose un comportement du marché invérifiable : écarté</td></tr>
-        <tr><td>Réserve d'argent</td><td>Code fourni par l'organisateur</td><td>50 gardés, achats réduits</td>
-            <td>Couvre l'écart entre le prix du calcul et le prix d'exécution</td></tr>
-        <tr><td>Changer de stratégie</td><td>Jeton dans la page ; formulaire GitHub ; à la main</td><td>Formulaire GitHub</td>
-            <td>Un jeton dans une page publique permettrait à n'importe qui de piloter le trader ; chaque changement = 1 commit daté</td></tr>
-        <tr><td>Confidentialité</td><td>Tous les portefeuilles / le mien + baselines</td><td>Le mien + les 3 baselines</td>
-            <td>Les positions des autres étudiants sont annoncées privées</td></tr>
+        <tr><th>Décision</th><th>Choix</th><th>Pourquoi</th></tr>
+        <tr><td>Objectif</td><td>Gain maximal, risque mesuré</td><td>La pire baisse est affichée pour vérifier que le gain ne vient pas d'un pari dangereux</td></tr>
+        <tr><td>Réserve d'argent</td><td>50 gardés, achats réduits</td><td>Couvre l'écart entre le prix du calcul et le prix d'exécution (code de l'organisateur)</td></tr>
+        <tr><td>Changer de stratégie</td><td>Formulaire GitHub</td><td>Un jeton dans une page publique permettrait à n'importe qui de piloter le trader ; chaque changement = 1 commit daté</td></tr>
+        <tr><td>Confidentialité</td><td>Mon portefeuille + les 3 baselines</td><td>Les positions des autres étudiants sont annoncées privées</td></tr>
       </table></div>
       <p class="sub" style="margin-top:10px">Limites : réglages choisis sur les mêmes données que les tests (d'où les tests hors échantillon) ;
-         forme du modèle cycle choisie en regardant tout l'historique ; pas de frais ; impact de mes ordres sur le prix supposé nul.</p>
+         forme du modèle cycle choisie en regardant tout l'historique ; pas de frais ; impact de mes ordres sur le prix supposé nul ;
+         peu de ticks réels pour juger.</p>
     </section>
   </div>
 
@@ -416,6 +437,46 @@ function forecast(ticks, p) {
   }
   return { T: m.T, mid, up, lo };
 }
+
+// --- Frise « Comment je l'ai conçu » : décisions dans l'ordre, chiffres des backtests (DECISIONS.md) ---
+// [nom, gain vs ne rien faire, statut] ; statut : "pick" = choisi, "cheat" = triche (plafond théorique), "" = écarté
+const STEPS = [
+  { title: "Observer le marché", kind: "analyse",
+    why: "383 ticks d'historique : A oscille sur un cycle régulier (~48 ticks), B monte par vagues (~96 ticks), C baisse avec un cycle rapide (~24 ticks). Chaque produit appelle une stratégie différente.", bars: [] },
+  { title: "A et C : retour à la moyenne (z-score)", kind: "backtest",
+    why: "Acheter quand le prix est sous sa moyenne, vendre au-dessus, ordre proportionnel à l'écart. Fenêtre ≈ durée du cycle.",
+    bars: [["A garder", 0, ""], ["A z-score 20", 7713, ""], ["A z-score 48", 8415, "pick"], ["C garder", 0, ""], ["C z-score 20", 5542, "pick"]] },
+  { title: "B : le z-score perd, choix du momentum", kind: "backtest",
+    why: "B monte : vendre « parce que c'est cher » fait rater la hausse. Le momentum suit la tendance confirmée ; testé de 3 à 50 ticks (plateau 3 à 10) et hors échantillon (+1 681). L'oracle triche (voit 25 ticks d'avance) : il donne le plafond théorique.",
+    bars: [["z-score (meilleur réglage)", -102, ""], ["garder", 0, ""], ["momentum 10", 3512, "pick"], ["oracle (triche)", 10907, "cheat"]] },
+  { title: "Partager l'argent entre les achats", kind: "backtest",
+    why: "Quand plusieurs produits veulent acheter, l'argent ne suffit pas. Portefeuille complet testé avec 3 règles ; « chacun pour soi » écarté (suppose un comportement du marché invérifiable).",
+    bars: [["proportionnel au signal", 16254, ""], ["parts égales", 16587, ""], ["priorité A → C → B", 17035, "pick"]] },
+  { title: "En réel, le momentum achète B au sommet : passage au cycle", kind: "constat réel", real: true,
+    why: "Ticks 388-397 : l'algo achetait B pendant que la prévision annonçait la baisse. Nouvelle stratégie : modèle tendance + cycle réajusté à chaque tick sur le passé, on compare le prix prévu dans 15 ticks à aujourd'hui. Testée en walk-forward (portefeuille complet, ticks 150-396). Appliquée à B, puis à A et C via le dashboard.",
+    bars: [["z-score / momentum / z-score", 10578, ""], ["B en cycle", 17579, ""], ["tout en cycle (actif)", 21035, "pick"]] },
+  { title: "Veille de l'oral : le cycle est presque tout ou rien, faut-il doser ?", kind: "constat réel", real: true,
+    why: "L'algo vend 100 unités presque à chaque fois. 15 variantes testées (ordre dosé, horizon plus court) : aucune ne fait mieux hors échantillon. Réglage conservé. Exemple sur A :",
+    bars: [["horizon 5 ticks", 5328, ""], ["ordre dosé (÷ amplitude)", 5368, ""], ["actuel : 15 ticks, tout ou rien", 9088, "pick"]] },
+];
+function renderTimeline() {
+  const el = document.getElementById("timeline");
+  el.innerHTML = STEPS.map((s, i) => {
+    const vals = s.bars.map(b => b[1]), lo = Math.min(0, ...vals), hi = Math.max(1, ...vals), span = hi - lo;
+    const pos = v => 100 * (v - lo) / span, zero = pos(0);
+    const rows = s.bars.map(([name, v, st]) => {
+      const left = Math.min(pos(v), zero), width = Math.max(Math.abs(pos(v) - zero), v === 0 ? 0 : 0.8);
+      return `<span class="nm ${st}">${name}</span>
+        <span class="track">${lo < 0 ? `<span class="zero" style="left:${zero}%"></span>` : ""}
+          <span class="fill ${st} ${v < 0 ? "neg" : ""}" style="left:${left}%;width:${width}%"></span></span>
+        <span class="v ${st}">${v > 0 ? "+" : v < 0 ? "−" : ""}${fmt(Math.abs(v))}</span>`;
+    }).join("");
+    return `<div class="step${s.real ? " real" : ""}"><span class="n">${i + 1}</span>
+      <h3>${s.title}<span class="kind">${s.kind}</span></h3><p class="why">${s.why}</p>
+      ${rows ? `<div class="bars">${rows}</div>` : ""}</div>`;
+  }).join("");
+}
+renderTimeline();
 
 // Même calcul que cycle_forecast() dans algorithm.py : temps = position dans l'historique (0, 1, 2…)
 function cycleForecast(prices, h, log, win) {
@@ -765,7 +826,9 @@ async function main() {
       s > 0 ? "achat " + fmt(u, Math.abs(u) < 10 ? 1 : 0) : s < 0 ? "vente " + fmt(-u, Math.abs(u) < 10 ? 1 : 0) : "rien"}</b></div>`; };
   document.getElementById("hero").innerHTML = `
     <div><div class="label">Ma valeur · tick ${last.t}</div><div class="big num">${fmt(last.me)}</div>
-      <div class="hint">${last.me >= first.me ? "+" : "−"}${fmt(Math.abs(100 * (last.me / first.me - 1)), 1)} % depuis le tick 1 (17 374)</div></div>
+      <div class="hint">${last.me >= first.me ? "+" : "−"}${fmt(Math.abs(100 * (last.me / first.me - 1)), 1)} % depuis le tick 1 (17 374)</div>
+      <div class="spark"><canvas id="spark"></canvas></div>
+      <div class="hint">depuis le tick ${algoStart} : <span style="color:var(--me)">moi</span> · ne rien faire en pointillé</div></div>
     <div><div class="label">Apport de l'algo</div>
       <div class="mid num"><span class="chip ${gapCls}">${gap >= 0 ? "+" : "−"}${fmt(Math.abs(gap))}</span></div>
       <div class="hint">écart avec « ne rien faire »</div>
@@ -773,6 +836,16 @@ async function main() {
       <div class="hint">${rank === 1 ? "devant les 3 traders de référence" : "face aux 3 traders de référence"}</div></div>
     <div><div class="label">Décision en cours (unités)</div><div class="pills">${P.map(pill).join("")}</div>
       <div class="hint">calculée le ${decision.updated_at.replace("T", " ").slice(0, 16)} UTC, exécutée au prochain tick</div></div>`;
+  // Mini-courbe : ma valeur et « ne rien faire » depuis le début de mon algo
+  new Chart(document.getElementById("spark"), { type: "line",
+    data: { datasets: [
+      line("Moi", ddRows.map(r => ({ x: r.t, y: r.me })), css("--me"), { borderWidth: 2.5, fill: false }),
+      line("Ne rien faire", ddRows.map(r => ({ x: r.t, y: r.hold })), css("--ref"), { borderDash: [4, 3], borderWidth: 1.5 }) ] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false,
+      interaction: { mode: "nearest", axis: "x", intersect: false },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { title: it => `tick ${it[0].parsed.x}`,
+        label: c => `${c.dataset.label} : ${fmt(c.parsed.y)}` } } },
+      scales: { x: { type: "linear", display: false }, y: { display: false } } } });
   const kpis = [
     ["Apport par produit", P.map(k => `${k} <span class="${contrib[k] >= 0 ? "up" : "down"}">${contrib[k] >= 0 ? "+" : "−"}${fmt(Math.abs(contrib[k]))}</span>`).join(" · "),
       `depuis le tick ${algoStart}`],
@@ -877,8 +950,9 @@ async function main() {
   let prevValue = hist.length ? +hist[0].value : 0;
   for (const { t, inForce, parts, money, moneyBefore, value } of replay) {   // reconstitution faite plus haut
     const orders = parts.length
-      ? parts.map(o => `${o.k} ${o.u > 0 ? "achat" : "vente"} ${qty(o.u)} <span class="sub">(${sig(o.s)})</span>`).join("<br>")
-      : "aucun ordre";
+      ? parts.map(o => `<span class="badge ${o.u > 0 ? "buy" : "sell"}">${o.k} ${o.u > 0 ? "▲ achat" : "▼ vente"} ${qty(o.u)}</span>
+          <span class="sub">(${sig(o.s)})</span>`).join("<br>")
+      : `<span class="badge">aucun ordre</span>`;
     // explication = la phrase de l'algo ; la quantité après « → » est remplacée par la quantité exacte
     const why = inForce.reason.split(" | ").map(s => {
       const k = s[0], u = 100 * +inForce[`signal_${k}`];
