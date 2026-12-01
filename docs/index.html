@@ -4,13 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trader Intelligent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
     color-scheme: light;
-    --page: #f4f5f7; --surface: #ffffff; --surface-2: #f8f9fb;
-    --ink: #191919; --ink-2: #5f6368; --ink-3: #8a8f98;
-    --grid: #eceef1; --axis: #c9cdd3; --border: rgba(11,11,11,0.08);
-    --shadow: 0 1px 2px rgba(16,24,40,.04), 0 4px 16px rgba(16,24,40,.06);
+    --page: #eef2f8; --surface: #ffffff; --surface-2: #f3f6fb;
+    --ink: #142033; --ink-2: #56627a; --ink-3: #8691a6;
+    --grid: #e5eaf2; --axis: #c5cedc; --border: rgba(20,40,80,0.08);
+    --shadow: 0 1px 2px rgba(20,40,80,.05), 0 8px 24px rgba(20,40,80,.08);
+    --brand1: #0d2240; --brand2: #1f5fc4; --page-glow: rgba(31,95,196,.08);
     --me: #257de0; --me-soft: rgba(37,125,224,.10);
     --s2: #f47230; --s3: #00b894; --s4: #f2a600;
     --ref: #666666; --band: rgba(37,125,224,0.12); --fcband: rgba(242,166,0,0.16);
@@ -20,10 +24,11 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       color-scheme: dark;
-      --page: #0d0e10; --surface: #17181b; --surface-2: #1d1f23;
-      --ink: #eceef1; --ink-2: #a3a8b0; --ink-3: #7b818a;
-      --grid: #2a2c31; --axis: #44474d; --border: rgba(255,255,255,0.08);
-      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+      --page: #0a1020; --surface: #111a2e; --surface-2: #17223a;
+      --ink: #e8edf6; --ink-2: #a1acc2; --ink-3: #74809a;
+      --grid: #223051; --axis: #34466b; --border: rgba(160,190,255,0.09);
+      --shadow: 0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.3);
+      --brand1: #07122a; --brand2: #1a4ea8; --page-glow: rgba(60,120,240,.10);
       --me: #4a9af0; --me-soft: rgba(74,154,240,.14);
       --s2: #e76624; --s3: #00a888; --s4: #d9960c;
       --ref: #9c9c9c; --band: rgba(74,154,240,0.16); --fcband: rgba(217,150,12,0.20);
@@ -33,10 +38,11 @@
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --page: #0d0e10; --surface: #17181b; --surface-2: #1d1f23;
-    --ink: #eceef1; --ink-2: #a3a8b0; --ink-3: #7b818a;
-    --grid: #2a2c31; --axis: #44474d; --border: rgba(255,255,255,0.08);
-    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+    --page: #0a1020; --surface: #111a2e; --surface-2: #17223a;
+    --ink: #e8edf6; --ink-2: #a1acc2; --ink-3: #74809a;
+    --grid: #223051; --axis: #34466b; --border: rgba(160,190,255,0.09);
+    --shadow: 0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.3);
+    --brand1: #07122a; --brand2: #1a4ea8; --page-glow: rgba(60,120,240,.10);
     --me: #4a9af0; --me-soft: rgba(74,154,240,.14);
     --s2: #e76624; --s3: #00a888; --s4: #d9960c;
     --ref: #9c9c9c; --band: rgba(74,154,240,0.16); --fcband: rgba(217,150,12,0.20);
@@ -45,8 +51,24 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--page); color: var(--ink);
-         font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.5; }
-  main { max-width: 1120px; margin: 0 auto; padding: 28px 16px 56px; }
+         background-image: radial-gradient(1200px 500px at 85% 0%, var(--page-glow), transparent 70%);
+         background-attachment: fixed;
+         font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.5; }
+  main { max-width: 1120px; margin: -64px auto 0; padding: 0 16px 56px; position: relative; }
+
+  /* Bandeau d'en-tête pleine largeur */
+  .masthead { background: linear-gradient(120deg, var(--brand1) 0%, var(--brand2) 100%); color: #fff; padding: 26px 0 92px; }
+  .masthead .wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+  .masthead .top { margin: 0; align-items: center; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; font-weight: 800; font-size: .95rem;
+          letter-spacing: .02em; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); }
+  .masthead h1 { color: #fff; font-size: 1.45rem; }
+  .masthead .meta { color: rgba(255,255,255,.75); }
+  .masthead .meta code { color: #fff; background: rgba(255,255,255,.12); padding: 1px 6px; border-radius: 5px; }
+  .masthead .live { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.22); color: #fff; backdrop-filter: blur(4px); }
+  .masthead .dot { background: #5be37a; box-shadow: 0 0 0 3px rgba(91,227,122,.25); }
+  .masthead .live.late .dot { background: #ffb020; box-shadow: 0 0 0 3px rgba(255,176,32,.25); }
   h1 { font-size: 1.35rem; margin: 0; letter-spacing: -.01em; }
   h2 { font-size: 1rem; margin: 0 0 4px; }
   .sub { color: var(--ink-2); margin: 0 0 12px; font-size: .88rem; }
@@ -80,14 +102,16 @@
   @media (max-width: 820px) { .hero { grid-template-columns: 1fr; } .hero > div + div { border-left: 0; border-top: 1px solid var(--border); } }
 
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 14px 0 22px; }
-  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; box-shadow: var(--shadow); }
   .kpi .val { font-size: 1.15rem; font-weight: 600; margin: 2px 0; }
 
   /* Onglets */
-  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 16px; overflow-x: auto; }
-  .tabs button { font: inherit; font-size: .92rem; color: var(--ink-2); background: none; border: 0; padding: 10px 14px;
-                 border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; }
-  .tabs button.on { color: var(--ink); border-bottom-color: var(--me); font-weight: 600; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 16px; overflow-x: auto; background: var(--surface); border: 1px solid var(--border);
+          border-radius: 14px; padding: 5px; box-shadow: var(--shadow); }
+  .tabs button { font: inherit; font-size: .9rem; color: var(--ink-2); background: none; border: 0; padding: 9px 16px;
+                 border-radius: 10px; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; }
+  .tabs button:hover { background: var(--surface-2); color: var(--ink); }
+  .tabs button.on { color: #fff; background: linear-gradient(120deg, var(--brand2), var(--me)); font-weight: 600; }
   .tab[hidden] { display: none; }
 
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow);
@@ -171,14 +195,21 @@
 </style>
 </head>
 <body>
+<div class="masthead">
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <div class="logo">TI</div>
+        <div>
+          <h1>Trader Intelligent</h1>
+          <div class="meta">ENSIM Trade Center · <code>paul_transon</code> · <span id="stratline"></span></div>
+        </div>
+      </div>
+      <div class="live" id="live"><span class="dot"></span><span id="status">Chargement…</span></div>
+    </header>
+  </div>
+</div>
 <main>
-  <header class="top">
-    <div>
-      <h1>Trader Intelligent</h1>
-      <div class="meta">ENSIM Trade Center · <code>paul_transon</code> · <span id="stratline"></span></div>
-    </div>
-    <div class="live" id="live"><span class="dot"></span><span id="status">Chargement…</span></div>
-  </header>
 
   <section class="hero" id="hero"></section>
   <div class="kpis" id="tiles"></div>
